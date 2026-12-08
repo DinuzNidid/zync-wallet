@@ -1,0 +1,41 @@
+// v1.0.0 popup UI cherry-pick tests (🔬 zync + 🦞) — static, no browser.
+// Guards: demo UX present, demo traps absent, dwif security surface unchanged.
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } }
+console.log('zync Wallet v1.0.3 — popup UI self-test');
+t('version bumped to 1.0.4', () => assert.strictEqual(manifest.version, '1.0.4'));
+t('hero card + quick actions present', () => { for (const id of ['hero', 'hero-balance', 'qa-copy', 'qa-receive', 'qa-network', 'qa-lock', 'receive-panel']) assert.ok(html.includes('id="' + id + '"'), id); });
+t('tabs present (wallet/network/sites/settings)', () => { for (const tab of ['wallet', 'network', 'sites', 'settings']) assert.ok(html.includes('data-tab="' + tab + '"'), tab); });
+t('network pills + account cards + token row present', () => { for (const id of ['network-pills', 'account-cards', 'token-ico', 'balance']) assert.ok(html.includes('id="' + id + '"'), id); });
+t('demo palette + tabular numbers + reduced motion in CSS', () => { assert.ok(css.includes('#12151A') && css.includes('#191D24') && css.includes('tabular-nums') && css.includes('prefers-reduced-motion')); });
+t('no demo traps: no mock balances/passcode/localStorage/fake hashes', () => {
+  const all = html + js + css;
+  for (const bad of ['zync-demo', '1.842', '4,280', 'generateTxHash', 'localStorage']) assert.ok(!all.includes(bad), bad);
+});
+t('security UI intact: mainnet warning + seed warning + EXPECTED_EVM', () => {
+  assert.ok(html.includes('MAINNET &mdash; REAL VALUE') && html.includes('Do NOT fund mainnet'));
+  assert.ok(js.includes('EXPECTED_EVM'));
+});
+t('permissions unchanged: storage+alarms only, no broad host perms', () => {
+  assert.deepStrictEqual(manifest.permissions.sort(), ['alarms', 'storage']);
+  assert.ok(!manifest.host_permissions.some((h) => h === 'https://*/*'));
+});
+t('popup messages allowlisted (mc sends are approval-gated in background)', () => {
+  const types = [...js.matchAll(/type: '([a-z_]+)'/g)].map((m) => m[1]);
+  const allowed = new Set(['get_status', 'get_accounts', 'get_networks', 'remove_custom_network', 'get_balance', 'get_permissions', 'revoke_permission', 'get_bridge_log', 'import_wallet', 'unlock_wallet', 'lock_wallet', 'forget_wallet', 'set_chain', 'set_account', 'set_compat', 'add_compat_site', 'remove_compat_site', 'add_native_site', 'remove_native_site', 'mc_chains', 'mc_addresses', 'mc_balance', 'mc_send', 'mc_sign_message', 'set_autodetect']);
+  for (const ty of types) assert.ok(allowed.has(ty), ty);
+});
+t('truncateAddr logic', () => {
+  const m = js.match(/function truncateAddr[\s\S]*?\n}/); assert.ok(m);
+  const truncateAddr = new Function(m[0] + '; return truncateAddr;')();
+  assert.strictEqual(truncateAddr('0xE4C6F36E94c41d9DE389f9421B59fcD0FB2cF83B'), '0xE4C6F3…2cF83B');
+  assert.strictEqual(truncateAddr(null), '—');
+});
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

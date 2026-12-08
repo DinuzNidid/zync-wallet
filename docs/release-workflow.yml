@@ -1,0 +1,76 @@
+# zync.muse — zync Wallet Extension release + GitHub Packages publish
+# Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+name: Release zync Wallet Extension
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v1.0.4)"
+        required: true
+        default: "v1.0.4"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package extension ZIP
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          mkdir -p dist staging/zync-wallet-extension
+          rsync -a --exclude .git --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
+          # Repo manifest is iconless (binary icons cannot be pushed via connector);
+          # strip icon refs if icon files are absent so Load unpacked never fails.
+          python3 - <<'PY'
+          import json, os
+          p = "staging/zync-wallet-extension/manifest.json"
+          m = json.load(open(p))
+          icons = m.get("icons", {})
+          if icons and not all(os.path.exists(os.path.join("staging/zync-wallet-extension", v)) for v in icons.values()):
+              m.pop("icons", None)
+              if isinstance(m.get("action"), dict):
+                  m["action"].pop("default_icon", None)
+              json.dump(m, open(p, "w"), indent=2)
+          print("manifest version:", m.get("version"))
+          PY
+          cd staging && zip -r "../dist/zync-wallet-extension-${TAG}.zip" zync-wallet-extension
+          cd .. && sha256sum "dist/zync-wallet-extension-${TAG}.zip" | tee "dist/zync-wallet-extension-${TAG}.zip.sha256"
+
+      - name: Create GitHub Release with asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: zync Wallet Extension ${{ steps.ver.outputs.tag }}
+          body_path: RELEASE-${{ steps.ver.outputs.tag }}.md
+          files: |
+            dist/zync-wallet-extension-${{ steps.ver.outputs.tag }}.zip
+            dist/zync-wallet-extension-${{ steps.ver.outputs.tag }}.zip.sha256
+          fail_on_unmatched_files: true
+
+      - name: Publish to GitHub Packages (npm)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@dinuznidid"
+      - run: npm publish --ignore-scripts || echo "Package version already published, skipping."
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,126 @@
+{
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "inject.js"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "description": "Testnet-first multichain wallet for zync: EVM + Injective EVM/native INJ, Cosmos Keplr-compatible, Substrate polkadot.js sr25519, Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect, identity switch OKX-compat default / zync-native optional, per-request approval, mainnet REAL VALUE warning.",
+  "host_permissions": [
+    "https://ethereum-sepolia-rpc.publicnode.com/*",
+    "https://sepolia.base.org/*",
+    "https://sepolia-rollup.arbitrum.io/*",
+    "https://sepolia.optimism.io/*",
+    "https://rpc-amoy.polygon.technology/*",
+    "https://data-seed-prebsc-1-s1.bnbchain.org/*",
+    "https://rpc.testnet.arc.io/*",
+    "https://rpc.testnet.chain.robinhood.com/*",
+    "https://ethereum-rpc.publicnode.com/*",
+    "https://mainnet.base.org/*",
+    "https://arb1.arbitrum.io/*",
+    "https://mainnet.optimism.io/*",
+    "https://polygon-bor-rpc.publicnode.com/*",
+    "https://bsc-dataseed.bnbchain.org/*",
+    "https://rpc.mainnet.arc.io/*",
+    "https://rpc.mainnet.chain.robinhood.com/*",
+    "https://ethereum-hoodi-rpc.publicnode.com/*",
+    "https://rpc.sepolia.linea.build/*",
+    "https://sepolia-rpc.scroll.io/*",
+    "https://sepolia.era.zksync.dev/*",
+    "https://rpc.sepolia.mantle.xyz/*",
+    "https://api.avax-test.network/*",
+    "https://testnet-rpc.monad.xyz/*",
+    "https://rpc.chiadochain.net/*",
+    "https://rpc.linea.build/*",
+    "https://rpc.scroll.io/*",
+    "https://mainnet.era.zksync.io/*",
+    "https://rpc.mantle.xyz/*",
+    "https://api.avax.network/*",
+    "https://rpc.gnosischain.com/*",
+    "https://forno.celo.org/*",
+    "https://api.devnet.solana.com/*",
+    "https://api.testnet.solana.com/*",
+    "https://api.shasta.trongrid.io/*",
+    "https://fullnode.devnet.sui.io/*",
+    "https://fullnode.devnet.aptoslabs.com/*",
+    "https://api.mainnet-beta.solana.com/*",
+    "https://mempool.space/*",
+    "https://nile.trongrid.io/*",
+    "https://api.trongrid.io/*",
+    "https://fullnode.testnet.sui.io/*",
+    "https://fullnode.mainnet.sui.io/*",
+    "https://fullnode.testnet.aptoslabs.com/*",
+    "https://fullnode.mainnet.aptoslabs.com/*",
+    "https://rpc.testnet.near.org/*",
+    "https://rpc.mainnet.near.org/*",
+    "https://sentry.evm-rpc.injective.network/*",
+    "https://k8s.testnet.json-rpc.injective.network/*",
+    "https://sentry.lcd.injective.network/*",
+    "https://sentry.tm.injective.network/*",
+    "https://testnet.sentry.lcd.injective.network/*",
+    "https://testnet.sentry.tm.injective.network/*",
+    "https://rest.cosmos.directory/*",
+    "https://rpc.cosmos.directory/*",
+    "https://rest.sentry-01.theta-testnet.polypore.xyz/*",
+    "https://rpc.sentry-01.theta-testnet.polypore.xyz/*",
+    "https://lcd.osmotest5.osmosis.zone/*",
+    "https://rpc.osmotest5.osmosis.zone/*",
+    "https://api.celestia-mocha.com/*",
+    "https://rpc.celestia-mocha.com/*",
+    "https://rest-palvus.pion-1.ntrn.tech/*",
+    "https://rpc-palvus.pion-1.ntrn.tech/*",
+    "https://pisco-lcd.terra.dev/*",
+    "https://pisco-rpc.terra.dev/*",
+    "https://rpc.polkadot.io/*",
+    "https://kusama-rpc.polkadot.io/*",
+    "https://westend-rpc.polkadot.io/*",
+    "https://paseo-rpc.polkadot.io/*",
+    "https://polkadot-asset-hub-rpc.polkadot.io/*",
+    "https://acala-rpc.aca-api.network/*",
+    "https://astar-rpc.dwellir.com/*",
+    "https://rpc.api.moonbeam.network/*",
+    "https://api.phala.network/*",
+    "https://rpc.hydradx.cloud/*",
+    "https://api.interlay.io/*",
+    "https://fullnode.centrifuge.io/*",
+    "https://kilt-rpc.dwellir.com/*",
+    "https://rpc.darwinia.network/*",
+    "https://pacific-rpc.manta.network/*",
+    "https://rpc.vara.network/*",
+    "https://sentry.lcd.testnet.injective.network/*",
+    "https://sentry.tm.testnet.injective.network/*"
+  ],
+  "manifest_version": 3,
+  "name": "zync Wallet",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "version": "1.0.4",
+  "minimum_chrome_version": "111"
+}

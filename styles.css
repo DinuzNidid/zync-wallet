@@ -1,0 +1,69 @@
+/* zync Wallet v1.0.0 — UI cherry-picked from zync-wallet demo (🔬 zync + 🦞):
+   dark slate palette (#12151A/#191D24), rounded cards, tabular numbers,
+   subtle scrollbars, reduced-motion. Security UI (warnings) unchanged in meaning. */
+* { box-sizing: border-box; }
+body { width: 380px; margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #12151A; color: #f1f5f9; font-size: 13px; }
+body::-webkit-scrollbar, .log::-webkit-scrollbar { width: 5px; height: 5px; }
+body::-webkit-scrollbar-thumb, .log::-webkit-scrollbar-thumb { background: rgba(142,150,164,.28); border-radius: 9999px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+header { padding: 14px 16px 10px; background: linear-gradient(135deg, #0f766e, #134e4a); }
+header h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+header p { margin: 2px 0 0; font-size: 11px; color: #ccfbf1; }
+main { padding: 12px 14px 16px; }
+.warn { background: #451a03; border: 1px solid #f59e0b; color: #fde68a; padding: 8px; border-radius: 12px; margin: 0 0 10px; }
+.warn.mainnet { background: #7f1d1d; border: 2px solid #ef4444; color: #fee2e2; font-weight: 700; }
+section { margin-bottom: 14px; background: #191D24; border: 1px solid #232833; border-radius: 16px; padding: 12px; }
+section.plain { background: none; border: 0; padding: 0; }
+h2 { font-size: 13px; margin: 0 0 8px; color: #5eead4; }
+label { display: block; margin: 6px 0 2px; color: #cbd5e1; }
+input, select, textarea { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid #2b3242; background: #12151A; color: #f1f5f9; font-size: 12px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #14b8a6; outline-offset: 0; }
+button { width: 100%; padding: 9px; margin-top: 8px; border: 0; border-radius: 12px; background: #14b8a6; color: #042f2e; font-weight: 700; cursor: pointer; transition: background .15s; }
+button:hover { background: #2dd4bf; }
+button.secondary { background: #232833; color: #f1f5f9; }
+button.secondary:hover { background: #2b3242; }
+button.danger { background: #991b1b; color: #fee2e2; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.addr { font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; background: #12151A; padding: 7px; border-radius: 10px; margin: 3px 0; }
+.addr b { color: #5eead4; }
+.row { display: flex; justify-content: space-between; gap: 8px; }
+.row button { flex: 1; }
+#account-go { white-space: nowrap; flex: 0 0 auto; }
+#account-index { flex: 1 1 auto; min-width: 0; }
+.log { font-family: ui-monospace, monospace; font-size: 11px; background: #12151A; padding: 7px; border-radius: 10px; max-height: 120px; overflow: auto; white-space: pre-wrap; }
+.muted { color: #94a3b8; font-size: 11px; }
+.ok { color: #4ade80; } .bad { color: #f87171; }
+pre.detail { white-space: pre-wrap; word-break: break-all; background: #12151A; padding: 8px; border-radius: 10px; max-height: 220px; overflow: auto; font-size: 11px; }
+.credit { color: #64748b; font-size: 10px; text-align: center; margin: 10px 0 0; line-height: 1.4; }
+.site-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.site-row span { flex: 1; font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; }
+.site-row button { width: auto; margin: 0; padding: 4px 8px; font-size: 11px; }
+/* v0.3.8 cherry-picked demo UX: hero balance card, quick actions, tabs, pills, token/account rows */
+.hero { background: linear-gradient(160deg, #191D24, #0f2e2b); border: 1px solid #23403c; border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+.hero .net-pill { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: #134e4a; color: #5eead4; }
+.hero .net-pill.mainnet { background: #7f1d1d; color: #fecaca; }
+.hero-balance { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+.hero-balance .sym { font-size: 14px; color: #94a3b8; font-weight: 600; }
+.hero-addr { font-family: ui-monospace, monospace; font-size: 11px; color: #94a3b8; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.quick button { margin: 0; padding: 10px 2px; border-radius: 14px; background: #232833; color: #f1f5f9; font-size: 11px; font-weight: 600; }
+.quick button:hover { background: #2b3242; }
+.quick .ico { display: block; font-size: 15px; margin-bottom: 3px; color: #2dd4bf; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: #191D24; margin-bottom: 12px; }
+.tabs button { margin: 0; padding: 7px 2px; border-radius: 10px; background: transparent; color: #94a3b8; font-size: 11px; font-weight: 600; }
+.tabs button.active { background: #232833; color: #f1f5f9; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pill { width: auto; margin: 0; padding: 6px 10px; border-radius: 999px; background: #12151A; border: 1px solid #2b3242; color: #cbd5e1; font-size: 11px; font-weight: 600; }
+.pill.active { background: #134e4a; border-color: #14b8a6; color: #5eead4; }
+.pill.mainnet { border-color: #7f1d1d; color: #fca5a5; }
+.pill.mainnet.active { background: #7f1d1d; color: #fee2e2; }
+.pill-group-label { width: 100%; font-size: 10px; letter-spacing: .06em; color: #64748b; margin-top: 4px; }
+.token-row, .acct-card { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid #232833; }
+.token-row:last-child, .acct-card:last-child { border-bottom: 0; }
+.token-ico { width: 36px; height: 36px; border-radius: 50%; background: #134e4a; color: #5eead4; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex: 0 0 auto; }
+.token-row .grow, .acct-card .grow { flex: 1; min-width: 0; }
+.token-row .amt { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; font-weight: 700; }
+.acct-card { width: 100%; margin: 0; background: transparent; color: #f1f5f9; text-align: left; border-radius: 12px; padding: 10px; font-weight: 400; }
+.acct-card:hover { background: #232833; }
+.acct-card.active { outline: 1px solid #14b8a6; background: #12211f; }
+.acct-card .mono { font-family: ui-monospace, monospace; font-size: 11px; color: #94a3b8; word-break: break-all; }
