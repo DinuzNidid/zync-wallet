@@ -43,12 +43,12 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
   await t('provider is installed as window.ethereum / window.dwifWallet with the honest flag', async () => {
     assert.ok(eth && eth.isDwifWallet && win.dwifWallet === eth);
   });
-  await t('non-EVM sub-providers exist under zyncWallet (incl. TON v1.0.9); coexist default has no okxwallet alias, no third-party globals', async () => {
+  await t('non-EVM sub-providers exist under zyncWallet (incl. TON v1.0.9); takeover default has okxwallet alias, no third-party globals', async () => {
     for (const k of ['sui', 'aptos', 'tron', 'near', 'bitcoin', 'solana', 'ton']) assert.ok(win.zyncWallet[k], k + ' provider missing');
     for (const k of ['connect', 'disconnect', 'getAccounts', 'switchNetwork', 'signMessage', 'sendNative']) assert.strictEqual(typeof win.zyncWallet.sui[k], 'function', 'sui.' + k);
     for (const k of ['connect', 'disconnect', 'getAccounts', 'signData', 'sendTransaction', 'getBalance']) assert.strictEqual(typeof win.zyncWallet.ton[k], 'function', 'ton.' + k);
     assert.strictEqual(win.ton, win.zyncWallet.ton, 'window.ton installed when free');
-    assert.strictEqual(win.okxwallet, undefined, 'coexist default (v1.0.9): no window.okxwallet alias');
+    assert.strictEqual(win.okxwallet, eth, 'takeover default (v1.0.9, zync approved): window.okxwallet alias');
     assert.ok(!win.unisat && !win.tronLink && !win.petra && !win.suiWallet, 'no Phantom/UniSat/TronLink/Petra impersonation');
   });
   await t('non-EVM provider calls reach the background as mc:<family>:<op> and errors keep their codes', async () => {
@@ -147,12 +147,12 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
     w2.dispatchEvent(new Event('eip6963:requestProvider'));
     assert.strictEqual(w2.okxwallet, undefined); assert.strictEqual(w2.dwifWallet.isOkxWallet, false);
   });
-  await t('default (v1.0.9: coexist default): no compat flags, no window.okxwallet, zync identity kept; takeover switch restores them', async () => {
+  await t('default (v1.0.9: takeover default, zync approved): compat flags, window.okxwallet, zync identity kept; coexist switch removes them', async () => {
     const { w2, mode } = load(undefined); await sleep(5);
     const p = w2.dwifWallet;
     assert.ok(p.isDwifWallet && p.isZyncWallet && w2.zyncWallet === p);
-    assert.strictEqual(p.isMetaMask, false); assert.strictEqual(p.isOkxWallet, false); assert.strictEqual(p.isOKExWallet, false);
-    assert.strictEqual(w2.okxwallet, undefined);
+    assert.strictEqual(p.isMetaMask, true); assert.strictEqual(p.isOkxWallet, true); assert.strictEqual(p.isOKExWallet, true);
+    assert.strictEqual(w2.okxwallet, p);
     await mode('takeover');
     assert.strictEqual(p.isMetaMask, true); assert.strictEqual(p.isOkxWallet, true); assert.strictEqual(w2.okxwallet, p); assert.strictEqual(w2.ethereum, p);
     await mode('coexist');
@@ -167,7 +167,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
     assert.strictEqual(w2.okxwallet, w2.dwifWallet); assert.strictEqual(w2.dwifWallet.isOkxWallet, true);
     await mode('coexist'); assert.strictEqual(w2.okxwallet, undefined); assert.strictEqual(w2.dwifWallet.isOkxWallet, false);
   });
-  await t('content.js: effective mode = coexist default/allowlisted, takeover for compat-list/saved, saved mode elsewhere', async () => {
+  await t('content.js: effective mode = takeover default/compat-list/saved, coexist for native-list/saved, saved mode elsewhere', async () => {
     async function run(store, origin) {
       const ls = {}, posted = [];
       const w4 = { location: { origin }, addEventListener: (t, fn) => { (ls[t] = ls[t] || []).push(fn); }, postMessage: (d) => posted.push(d) };
@@ -178,8 +178,8 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
       return posted.filter((d) => d.channel === 'DWIF_WALLET_CONFIG').map((d) => d.mode);
     }
     assert.deepStrictEqual(await run({ dwif_compat_sites: ['https://a.example'] }, 'https://a.example'), ['takeover']);
-    assert.deepStrictEqual(await run({ dwif_compat_sites: ['https://a.example'] }, 'https://b.example'), ['coexist']);
-    assert.deepStrictEqual(await run({}, 'https://b.example'), ['coexist']);
+    assert.deepStrictEqual(await run({ dwif_compat_sites: ['https://a.example'] }, 'https://b.example'), ['takeover']);
+    assert.deepStrictEqual(await run({}, 'https://b.example'), ['takeover']);
     assert.deepStrictEqual(await run({ dwif_native_sites: ['https://b.example'] }, 'https://b.example'), ['coexist']);
     assert.deepStrictEqual(await run({ dwif_compat_mode: 'coexist' }, 'https://b.example'), ['coexist']);
     assert.deepStrictEqual(await run({ dwif_compat_mode: 'eip6963' }, 'https://b.example'), ['eip6963']);
