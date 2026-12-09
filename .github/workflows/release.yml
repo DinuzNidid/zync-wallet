@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. v1.0.4)"
+        description: "Release version tag (e.g. v1.0.6)"
         required: true
-        default: "v1.0.4"
+        default: "v1.0.6"
   push:
     tags:
       - "v*"
@@ -37,22 +37,58 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           mkdir -p dist staging/zync-wallet-extension
           rsync -a --exclude .git --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
-          # Repo manifest is iconless (binary icons cannot be pushed via connector);
-          # strip icon refs if icon files are absent so Load unpacked never fails.
+          # Generate installable icons (binary icons are not in the repo):
+          # ocean gradient + lion-gold ring + lobster-coral accent + white Z, PNG 16/32/48/128.
           python3 - <<'PY'
-          import json, os
-          p = "staging/zync-wallet-extension/manifest.json"
+          import json, math, os, struct, zlib
+          base = "staging/zync-wallet-extension"
+          os.makedirs(os.path.join(base, "icons"), exist_ok=True)
+          def lerp(a, b, t):
+              return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+          def px(x, y, s):
+              u, v = x / s, y / s
+              r = 0.22
+              cx, cy = min(max(u, r), 1 - r), min(max(v, r), 1 - r)
+              if math.hypot(u - cx, v - cy) > r:
+                  return (0, 0, 0, 0)
+              t = (u + v) / 2
+              c = lerp((4, 17, 29), (32, 129, 226), min(t * 1.6, 1)) if t < 0.62 else lerp((32, 129, 226), (45, 212, 191), (t - 0.62) / 0.38)
+              d = math.hypot(u - 0.5, v - 0.5)
+              if 0.335 <= d <= 0.385:
+                  c = (245, 185, 66)
+              if math.hypot(u - 0.72, v - 0.28) <= 0.075:
+                  c = (255, 122, 89)
+              top = 0.37 <= v <= 0.445 and 0.365 <= u <= 0.635
+              bot = 0.555 <= v <= 0.63 and 0.365 <= u <= 0.635
+              diag = abs((u - 0.365) + (v - 0.445) * 1.35) <= 0.045 and 0.445 < v < 0.555
+              if top or bot or diag:
+                  c = (255, 255, 255)
+              return (*c, 255)
+          def png(s):
+              raw = b"".join(b"\x00" + b"".join(bytes(px(x, y, s)) for x in range(s)) for y in range(s))
+              def chunk(kind, data):
+                  return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+              ihdr = struct.pack(">IIBBBBB", s, s, 8, 6, 0, 0, 0)
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+          icons = {}
+          for s in (16, 32, 48, 128):
+              rel = f"icons/icon{s}.png"
+              open(os.path.join(base, rel), "wb").write(png(s))
+              icons[str(s)] = rel
+          p = os.path.join(base, "manifest.json")
           m = json.load(open(p))
-          icons = m.get("icons", {})
-          if icons and not all(os.path.exists(os.path.join("staging/zync-wallet-extension", v)) for v in icons.values()):
-              m.pop("icons", None)
-              if isinstance(m.get("action"), dict):
-                  m["action"].pop("default_icon", None)
-              json.dump(m, open(p, "w"), indent=2)
-          print("manifest version:", m.get("version"))
+          m["icons"] = icons
+          if isinstance(m.get("action"), dict):
+              m["action"]["default_icon"] = icons
+          json.dump(m, open(p, "w"), indent=2)
+          print("manifest version:", m.get("version"), "icons:", icons)
           PY
+          for s in 16 32 48 128; do test -s "staging/zync-wallet-extension/icons/icon${s}.png"; done
           cd staging && zip -r "../dist/zync-wallet-extension-${TAG}.zip" zync-wallet-extension
-          cd .. && sha256sum "dist/zync-wallet-extension-${TAG}.zip" | tee "dist/zync-wallet-extension-${TAG}.zip.sha256"
+          cd .. && unzip -l "dist/zync-wallet-extension-${TAG}.zip" | tee /tmp/zip-list.txt
+          for s in 16 32 48 128; do grep -q "zync-wallet-extension/icons/icon${s}.png" /tmp/zip-list.txt; done
+          grep -q "zync-wallet-extension/manifest.json" /tmp/zip-list.txt
+          sha256sum "dist/zync-wallet-extension-${TAG}.zip" | tee "dist/zync-wallet-extension-${TAG}.zip.sha256"
 
       - name: Create GitHub Release with asset
         uses: softprops/action-gh-release@v2
