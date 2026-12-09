@@ -93,3 +93,21 @@ pre.detail { white-space: pre-wrap; word-break: break-all; background: #12151A; 
   .hero-balance { font-size: 34px; }
   .muted, .addr, .log { font-size: 12px; }
 }
+
+
+/* v1.0.6 OpenSea banner theme — ocean gradient (user-approved lion+lobster builder dock style for icons/banner):
+   deep-sea navy → OpenSea blue → teal/cyan, like an OpenSea collection banner. */
+header { background: linear-gradient(135deg, #04111d 0%, #0a2a4a 32%, #1868b7 62%, #2081e2 82%, #2dd4bf 115%); border-bottom: 1px solid #1d4e79; }
+header h1 { text-shadow: 0 2px 14px rgba(32,129,226,.55); }
+header p { color: #bfe3ff; }
+.hero { background: linear-gradient(160deg, #071a2e 0%, #0a2a4a 45%, #0d3b3a 100%); border-color: #1d4e79; box-shadow: 0 10px 28px rgba(4,17,29,.45), inset 0 1px 0 rgba(125,211,252,.18); }
+.hero .net-pill { background: rgba(32,129,226,.22); color: #7dd3fc; }
+.hero .net-pill.mainnet { background: #7f1d1d; color: #fecaca; }
+.quick .ico { color: #38bdf8; }
+.quick button:hover { background: #12365e; }
+.pill.active { background: #0c3a63; border-color: #2081e2; color: #bae6fd; }
+.pill.mainnet { border-color: #7f1d1d; color: #fca5a5; }
+.pill.mainnet.active { background: #7f1d1d; color: #fee2e2; }
+.token-ico { background: linear-gradient(145deg, #1868b7, #0d9488); color: #e0f2fe; }
+.acct-card.active { outline-color: #2081e2; background: #0a243f; }
+button.primary, .primary { background: linear-gradient(135deg, #2081e2, #1868b7 55%, #0d9488); color: #fff; }
