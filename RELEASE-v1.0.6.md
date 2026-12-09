@@ -5,6 +5,8 @@
 ## Theme
 - **Ocean gradient header/banner:** deep-sea navy `#04111d` → `#0a2a4a` → OpenSea blue `#1868b7` / `#2081e2` → teal `#2dd4bf`, like an OpenSea collection banner, with a soft blue title glow.
 - Hero card, network pills, quick-action icons, token icons, active account outline, and primary buttons recolored to the ocean palette (sky/teal accents).
+- **Tidy buttons/bars:** consistent 12px radius (16px cards, pill chips), 8px spacing, centered alignment, 44px touch targets everywhere.
+- **Professional modern 3D dashboard:** layered glass surfaces, depth shadows, glossy primary buttons, hover lift / press sink, lion-gold + lobster-coral header accent — applied across popup + approval dashboard surfaces.
 - **Safety unchanged:** mainnet pills/banner stay red (MAINNET — REAL VALUE), testnet-first defaults untouched. Mobile responsive layout from v1.0.5 kept.
 - Icons/banner direction: user-approved 🦁 lion + 🦞 lobster builder dock style.
 - Version bumped to 1.0.6 in `manifest.json`, `package.json`, and `popup.html`.
