@@ -337,7 +337,7 @@ blockstream.info testnet APIs are unreachable from this VM (curl 000 after
   is the safer behaviour, but dApps that assumed the old EVM-permission
   inheritance will now see a 4100 "Not authorized" until the user
   connects that family — worth a line in user-facing docs.
-- **Identity default is now coexist.** dApps that relied on zync
+- **Identity default is takeover (zync approved); coexist is opt-in.** dApps that relied on zync
   presenting as MetaMask/OKX by default will now see zync only until the
   user switches to takeover in Settings. The switcher still works both
   ways.
