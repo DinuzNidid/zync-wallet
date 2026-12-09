@@ -36,7 +36,7 @@ jobs:
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           node scripts/check-hosts.cjs && for t in tests/test-*.cjs; do echo "== $t"; node "$t" || exit 1; done && grep -q '"version": "1.0.9"' manifest.json && grep -q '"version": "1.0.9"' package.json && grep -q 'v1.0.9' popup.html && grep -q "COMPAT_DEFAULT = 'takeover'" background.js && mkdir -p dist staging/zync-wallet-extension
-          rsync -a --exclude .git --exclude .github --exclude scripts --exclude 'RELEASE-*.md' --exclude AUDIT.md --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
+          rsync -a --exclude .git --exclude .github --exclude scripts --exclude 'RELEASE-*.md' --exclude AUDIT.md --exclude icons/original-lion --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
           # Official zync Z logo icons are in the repo (icons/icon16/32/48/128.png; Z logo is zync's):
           # keep them exactly as committed in the ZIP; do not generate or overwrite them. Dead generator below is disabled.
           : <<'PY'
