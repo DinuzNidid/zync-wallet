@@ -15,3 +15,6 @@
 Download `zync-wallet-extension-v1.0.7.zip` below, unzip, `chrome://extensions` → Developer mode → Load unpacked → select the `zync-wallet-extension` folder. Testnet-first; never share your seed phrase.
 
 Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+
+
+Theme update: pure black OKX style — white text, clean round actions, flat token list, 🦁 lion logo accent (gold/coral), white primary buttons. Mainnet stays red.
