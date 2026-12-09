@@ -69,15 +69,15 @@
   }
   // Compatibility mode (coexist = zync-native / takeover = zync compat / eip6963) chosen in the popup; inject.js applies it.
   function pushMode(mode) { window.postMessage({ channel: 'DWIF_WALLET_CONFIG', mode }, TARGET); }
-  // v1.0.9 identity default: zync-native (coexist). Compat-list sites force takeover;
-  // native-list sites force zync-native (coexist); everywhere else saved mode (default coexist).
+  // v1.0.9 identity default: takeover (zync compat, zync approved). Native-list sites force coexist;
+  // compat-list sites force takeover; everywhere else saved mode (default takeover).
   function loadMode() {
     try {
       chrome.storage.local.get(['dwif_compat_mode', 'dwif_compat_sites', 'dwif_native_sites'], (r) => {
         void chrome.runtime.lastError;
         const sites = r && Array.isArray(r.dwif_compat_sites) ? r.dwif_compat_sites : [];
         const saved = r && r.dwif_compat_mode;
-        const base = (saved === 'takeover' || saved === 'coexist' || saved === 'eip6963') ? saved : 'coexist';
+        const base = (saved === 'takeover' || saved === 'coexist' || saved === 'eip6963') ? saved : 'takeover';
         const native = r && Array.isArray(r.dwif_native_sites) ? r.dwif_native_sites : [];
         pushMode(native.includes(location.origin) ? 'coexist' : (sites.includes(location.origin) ? 'takeover' : base));
       });
