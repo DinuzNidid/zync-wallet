@@ -241,3 +241,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #fff; outline-off
 .warn, .banner { background: #1a1a1a; color: #fff; border: 1px solid #2a2a2a; box-shadow: none; border-radius: 14px; }
 .log { background: #0a0a0a; color: #d4d4d4; border: 1px solid #1f1f1f; box-shadow: none; }
 a { color: #f5b942; }
+
+
+/* v1.0.8 cherry-pick AI Studio UI (no Google Fonts — system stack only):
+   clean studio surfaces, sparkle gradient accent, pill controls, soft focus rings,
+   on black OKX full-width with lion logo. */
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+header { padding: 22px 18px 18px; }
+header h1 { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+header h1::after { content: "✨"; font-size: 16px; }
+header p { font-size: 13px; margin-top: 4px; }
+main { gap: 16px; padding: 18px 16px 24px; }
+section, .hero { background: #0f0f0f; border-color: #232323; border-radius: 24px; padding: 20px 18px; }
+.hero { background: radial-gradient(130% 120% at 15% 0%, #1c1a12 0%, #0f0f0f 45%, #000 100%); }
+.hero-balance { font-size: 44px; font-weight: 800; }
+h2 { font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+button { letter-spacing: .1px; }
+button.primary, .primary { background: linear-gradient(90deg, #fff, #f5e6c4); }
+.quick .ico { background: #171717; border-color: #2c2c2c; }
+.quick button:hover .ico { border-color: #f5b942; }
+.tabs, .pill { background: #171717; }
+input, select, textarea { background: #171717; border-radius: 16px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #f5b942; box-shadow: 0 0 0 3px rgba(245,185,66,.25); }
+.token-row { border-bottom-color: #1c1c1c; }
+.token-ico { background: #1c1a12; border-color: #3a2f14; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2c2c2c; border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+::selection { background: rgba(245,185,66,.35); }
