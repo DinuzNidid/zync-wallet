@@ -69,12 +69,13 @@ function loadMC() {
     await MC.validateRecipient('solana-devnet', 'HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk');
     await assert.rejects(() => MC.validateRecipient('bitcoin-mainnet', 'tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl'));
     await assert.rejects(() => MC.validateRecipient('tron-mainnet', 'TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdX'));
-    await assert.rejects(() => MC.send('sui-testnet', ABANDON, 0, '0x' + '11'.repeat(32), '1', ethers), /not implemented/);
+    await assert.rejects(() => MC.validateRecipient('sui-testnet', 'not-a-sui-address'), /Invalid Sui/);
+    assert.throws(() => MC.parseUnits('0', 8), /greater than zero/);
   });
-  await t('chain registry: testnet default set + mainnet flagged, sui/aptos send off', () => {
+  await t('chain registry: testnet default set + mainnet flagged, sui/aptos send on (v1.0.9)', () => {
     assert.strictEqual(MC.CHAINS['solana-devnet'].mainnet, false);
     assert.strictEqual(MC.CHAINS['solana-mainnet'].mainnet, true);
-    assert.strictEqual(MC.CHAINS['sui-mainnet'].send, false);
+    assert.strictEqual(MC.CHAINS['sui-mainnet'].send, true);
     assert.strictEqual(Object.keys(MC.CHAINS).length, 16);
   });
   // ---- v1.0.2: Sui / Aptos transaction signing, BIP-322, NEP-413 ----
@@ -191,12 +192,179 @@ function loadMC() {
       assert.strictEqual(b.raw, '3600'); assert.strictEqual(b.confirmed, '3000'); assert.strictEqual(b.unconfirmed, '600');
     } finally { ctx.fetch = realFetch; }
   });
-  await t('v1.0.2 chain registry: bitcoin sign on, sui/aptos txSign on, send flags honest', () => {
+  await t('v1.0.2 chain registry: bitcoin sign on, sui/aptos txSign on, send flags honest (v1.0.9: send on)', () => {
     assert.strictEqual(MC.CHAINS['bitcoin-testnet'].sign, true); assert.strictEqual(MC.CHAINS['bitcoin-mainnet'].sign, true);
-    assert.strictEqual(MC.CHAINS['sui-testnet'].txSign, true); assert.strictEqual(MC.CHAINS['sui-testnet'].send, false, 'sui send (execute) still not implemented');
-    assert.strictEqual(MC.CHAINS['aptos-testnet'].txSign, true); assert.strictEqual(MC.CHAINS['aptos-testnet'].send, false);
+    assert.strictEqual(MC.CHAINS['sui-testnet'].txSign, true); assert.strictEqual(MC.CHAINS['sui-testnet'].send, true, 'sui send implemented in v1.0.9');
+    assert.strictEqual(MC.CHAINS['aptos-testnet'].txSign, true); assert.strictEqual(MC.CHAINS['aptos-testnet'].send, true);
     assert.strictEqual(Object.keys(MC.CHAINS).length, 16);
   });
+  // ---- v1.0.9: Sui/Aptos send, Bitcoin PSBT, TRON tx/contract (mocked fetch) ----
+  function mockJsonFetch(handler) {
+    const realFetch = ctx.fetch;
+    ctx.fetch = async (url, opts) => {
+      const out = await handler(String(url), opts || {});
+      return { ok: true, status: 200, text: async () => (typeof out === 'string' ? out : JSON.stringify(out)) };
+    };
+    return () => { ctx.fetch = realFetch; };
+  }
+  await t('v1.0.9 Sui PTB build: sender/recipient/amount bytes present, signature verifies', async () => {
+    const sender = (await MC.deriveFamily(ABANDON, 'sui', 0, ethers, false)).address;
+    const recipient = '0x' + '22'.repeat(32);
+    const ptb = T.buildSuiTransferPtb({ sender, recipient, amount: '500000000', gasCoin: { objectId: '0x' + '33'.repeat(32), version: '1', digest: '1'.repeat(32) }, gasPrice: 1000, gasBudget: 10000000 });
+    const buf = Buffer.from(ptb);
+    assert.ok(buf.includes(Buffer.from(sender.slice(2), 'hex')), 'sender bytes present');
+    assert.ok(buf.includes(Buffer.from('22'.repeat(32), 'hex')), 'recipient bytes present');
+    const amt = Buffer.alloc(8); amt.writeBigUInt64LE(500000000n);
+    assert.ok(buf.includes(amt), 'amount u64le present');
+    const sig = await MC.signSuiTransaction('sui-testnet', ABANDON, 0, ptb, ethers);
+    const sigBytes = Buffer.from(sig.signature, 'base64');
+    const acct = await MC.deriveFamily(ABANDON, 'sui', 0, ethers, false);
+    const pub = await webcrypto.subtle.importKey('raw', acct.pub, { name: 'Ed25519' }, false, ['verify']);
+    assert.ok(await webcrypto.subtle.verify({ name: 'Ed25519' }, pub, sigBytes.slice(1, 65), T.suiTxDigest(ptb)), 'ed25519 verifies over the PTB intent digest');
+  });
+  await t('v1.0.9 Sui send (mocked RPC): dry-run trims budget, execute returns digest', async () => {
+    const restore = mockJsonFetch(async (url, opts) => {
+      const body = JSON.parse(opts.body || '{}');
+      if (body.method === 'suix_getCoins') return { jsonrpc: '2.0', id: 1, result: { data: [{ coinObjectId: '0x' + '33'.repeat(32), version: '1', digest: '1'.repeat(32), balance: '1000000000' }] } };
+      if (body.method === 'suix_getReferenceGasPrice') return { jsonrpc: '2.0', id: 1, result: '1000' };
+      if (body.method === 'sui_dryRunTransactionBlock') return { jsonrpc: '2.0', id: 1, result: { effects: { gasUsed: { computationCost: '1000000', storageCost: '1000000', storageRebate: '0' } } } };
+      if (body.method === 'sui_executeTransactionBlock') return { jsonrpc: '2.0', id: 1, result: { digest: 'D'.repeat(43) + '=', effects: { status: { status: 'success' } } } };
+      throw new Error('unexpected Sui RPC method ' + body.method);
+    });
+    try {
+      const r = await MC.send('sui-testnet', ABANDON, 0, '0x' + '22'.repeat(32), '0.5', ethers);
+      assert.strictEqual(r.digest, 'D'.repeat(43) + '=');
+      assert.ok(r.explorerTx.includes('/txblock/'));
+    } finally { restore(); }
+  });
+  await t('v1.0.9 Aptos RawTx build: layout + signature verifies over domain hash', async () => {
+    const sender = (await MC.deriveFamily(ABANDON, 'aptos', 0, ethers, false)).address;
+    const recipient = '0x' + '22'.repeat(32);
+    const rawTx = T.buildAptosTransferRawTx({ sender, sequenceNumber: 7, recipient, amount: '10000000', maxGasAmount: 2000, gasUnitPrice: 100, expiration: 1700000000, chainId: 2 });
+    const buf = Buffer.from(rawTx);
+    assert.strictEqual(buf.slice(0, 32).toString('hex'), sender.slice(2), 'sender first');
+    const seq = Buffer.alloc(8); seq.writeBigUInt64LE(7n); assert.ok(buf.slice(32, 40).equals(seq), 'sequence_number u64');
+    assert.strictEqual(buf[40], 2, 'EntryFunction variant');
+    assert.ok(buf.includes(Buffer.from('aptos_account')), 'module name present');
+    assert.ok(buf.includes(Buffer.from('transfer')), 'function name present');
+    assert.ok(buf.includes(Buffer.from('22'.repeat(32), 'hex')), 'recipient bytes present');
+    const amt = Buffer.alloc(8); amt.writeBigUInt64LE(10000000n); assert.ok(buf.includes(amt), 'amount u64le present');
+    const r = await MC.signAptosTransaction('aptos-testnet', ABANDON, 0, rawTx, ethers);
+    const acct = await MC.deriveFamily(ABANDON, 'aptos', 0, ethers, false);
+    const pub = await webcrypto.subtle.importKey('raw', acct.pub, { name: 'Ed25519' }, false, ['verify']);
+    assert.ok(await webcrypto.subtle.verify({ name: 'Ed25519' }, pub, T.unhex(r.signature.slice(2)), T.concat(T.aptosTxDomainHash(), rawTx)), 'ed25519 verifies over domain || RawTx');
+  });
+  await t('v1.0.9 Aptos send (mocked API): submit + poll returns hash', async () => {
+    const hash = '0x' + 'ab'.repeat(32);
+    const restore = mockJsonFetch(async (url, opts) => {
+      if (url.includes('/accounts/')) return { sequence_number: '7' };
+      if (url.endsWith('/v1/') || url.endsWith('/v1')) return { chain_id: 2 };
+      if (url.includes('/by_hash/')) return { type: 'user_transaction', success: true, hash };
+      if (url.endsWith('/transactions')) return { hash };
+      throw new Error('unexpected Aptos URL ' + url);
+    });
+    try {
+      const r = await MC.send('aptos-testnet', ABANDON, 0, '0x' + '22'.repeat(32), '0.1', ethers);
+      assert.strictEqual(r.hash, hash);
+      assert.ok(r.explorerTx.includes('/txn/'));
+    } finally { restore(); }
+  });
+  function derParse(der) {
+    assert.strictEqual(der[0], 0x30);
+    let o = 2; assert.strictEqual(der[o], 0x02); o++;
+    const lr = der[o]; o++;
+    let r = der.slice(o, o + lr); o += lr;
+    if (r.length === 33 && r[0] === 0) r = r.slice(1); // DER pads with 0x00 when the high bit is set
+    assert.strictEqual(der[o], 0x02); o++;
+    const ls = der[o]; o++;
+    let s = der.slice(o, o + ls);
+    if (s.length === 33 && s[0] === 0) s = s.slice(1);
+    return { r: '0x' + T.hex(r), s: '0x' + T.hex(s) };
+  }
+  await t('v1.0.9 Bitcoin PSBT (mocked mempool): create + sign + finalize, witness sig verifies; mainnet bc1q vs testnet tb1q; refuse foreign PSBT', async () => {
+    const utxo = { txid: '11'.repeat(32), vout: 0, value: 100000, status: { confirmed: true } };
+    const restore = mockJsonFetch(async (url) => {
+      if (url.includes('/utxo')) return [utxo];
+      if (url.includes('/fees/recommended')) return { halfHourFee: 2 };
+      throw new Error('unexpected mempool URL ' + url);
+    });
+    try {
+      const acct = await MC.deriveFamily(ABANDON, 'bitcoin', 0, ethers, false);
+      const dest = (await MC.deriveFamily({ seed: 'legal winner thank year wave sausage worth useful legal winner thank yellow', pass: '' }, 'bitcoin', 0, ethers, false)).address;
+      const created = await MC.createPsbt('bitcoin-testnet', ABANDON, 0, dest, '0.0005', ethers);
+      assert.strictEqual(created.address, acct.address);
+      assert.strictEqual(created.inputs, 1);
+      assert.ok(BigInt(created.feeSats) > 0n);
+      const signed = await MC.signPsbt('bitcoin-testnet', ABANDON, 0, created.psbt, ethers);
+      assert.strictEqual(signed.signedInputs.length, 1);
+      assert.strictEqual(signed.signedInputs[0], 0);
+      const parsed = T.parsePsbt(signed.psbt);
+      const sigEntry = parsed.inputs[0].find(([k]) => k.length === 34 && k[0] === 0x02);
+      assert.ok(sigEntry, 'partial_sig present');
+      const derSig = sigEntry[1].slice(0, -1); // strip SIGHASH_ALL byte
+      const { r, s } = derParse(derSig);
+      const scriptCode = T.concat(new Uint8Array([0x19, 0x76, 0xa9, 0x14]), acct.hash160, new Uint8Array([0x88, 0xac]));
+      const sighash = await T.psbtSighash(parsed.tx, 0, scriptCode, 100000n, 1);
+      let recovered = null;
+      for (const v of [27, 28]) {
+        try {
+          const cand = ethers.SigningKey.recoverPublicKey('0x' + T.hex(sighash), { r, s, v });
+          if (ethers.SigningKey.computePublicKey(cand, true).toLowerCase() === ('0x' + T.hex(acct.pubCompressed || acct.pub)).toLowerCase()) { recovered = cand; break; }
+        } catch (e) {} // wrong recovery id can throw or return a wrong key — try the other
+      }
+      assert.ok(recovered, 'recovery succeeded');
+      const compressed = ethers.SigningKey.computePublicKey(recovered, true);
+      assert.strictEqual(compressed.toLowerCase(), ('0x' + T.hex(acct.pubCompressed || acct.pub)).toLowerCase(), 'witness sig recovers to our pubkey');
+      const fin = await MC.finalizePsbt(signed.psbt);
+      assert.match(fin.txid, /^[0-9a-f]{64}$/);
+      assert.ok(fin.tx.startsWith('020000000001'), 'segwit marker present');
+      // mainnet vs testnet: same seed, different addresses, both P2WPKH
+      const mainAcct = await MC.deriveFamily(ABANDON, 'bitcoin', 0, ethers, true);
+      assert.ok(mainAcct.address.startsWith('bc1q') && acct.address.startsWith('tb1q'));
+      const mainCreated = await MC.createPsbt('bitcoin-mainnet', ABANDON, 0, mainAcct.address, '0.0005', ethers);
+      assert.strictEqual(mainCreated.address, mainAcct.address);
+      // foreign PSBT (built for another seed) must be refused, not silently signed
+      const OTHER = { seed: 'legal winner thank year wave sausage worth useful legal winner thank yellow', pass: '' };
+      const foreign = await MC.createPsbt('bitcoin-testnet', OTHER, 0, acct.address, '0.0005', ethers);
+      await assert.rejects(() => MC.signPsbt('bitcoin-testnet', ABANDON, 0, foreign.psbt, ethers), /No PSBT inputs belong/);
+    } finally { restore(); }
+  });
+  await t('v1.0.9 TRON tx signing: fabricated tx verifies by recovery; contract read decodes + request shape; write path mocked', async () => {
+    const acct = await MC.deriveFamily(ABANDON, 'tron', 0, ethers, false);
+    const ownerHex = T.hex(await T.base58CheckDecode(acct.address));
+    const txid = ethers.keccak256(ethers.toUtf8Bytes('zync-tron-test-tx')).slice(2);
+    const tx = { txID: txid, raw_data: { contract: [{ parameter: { value: { owner_address: ownerHex } } }] } };
+    const signed = await MC.signTronTransaction('tron-nile', ABANDON, 0, tx, ethers);
+    assert.strictEqual(signed.txid, txid);
+    const node = ethers.HDNodeWallet.fromMnemonic(ethers.Mnemonic.fromPhrase(ABANDON.seed), "m/44'/195'/0'/0/0");
+    assert.strictEqual(ethers.recoverAddress('0x' + txid, '0x' + signed.signature), node.address, 'TRON tx sig recovers to the account');
+    const abi = [{ type: 'function', name: 'balanceOf', inputs: [{ name: 'account', type: 'address' }], outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view' }];
+    const payload20 = T.hex((await T.base58CheckDecode(acct.address)).slice(1));
+    let captured = null;
+    const restore = mockJsonFetch(async (url, opts) => {
+      const body = JSON.parse(opts.body || '{}');
+      if (url.includes('triggerconstantcontract')) {
+        captured = body;
+        return { result: { result: true }, constant_result: ['00'.repeat(31) + '2a'], energy_used: 1234 };
+      }
+      if (url.includes('triggersmartcontract')) return { result: { result: true }, transaction: { txID: txid, raw_data: { contract: [{ parameter: { value: { owner_address: ownerHex } } }] } } };
+      if (url.includes('broadcasttransaction')) return { result: true, txid };
+      throw new Error('unexpected TronGrid URL ' + url);
+    });
+    try {
+      const read = await MC.triggerTronContract('tron-nile', ABANDON, 0, { contractAddress: acct.address, abi, functionName: 'balanceOf', args: [acct.address] }, ethers, true);
+      assert.strictEqual(read.result, '0x' + '00'.repeat(31) + '2a');
+      assert.strictEqual(read.decoded.length, 1);
+      assert.strictEqual(read.decoded[0], '42');
+      assert.strictEqual(read.energyUsed, 1234);
+      assert.strictEqual(captured.function_selector, 'balanceOf(address)');
+      assert.strictEqual(captured.parameter, '000000000000000000000000' + payload20, 'ABI-encoded address arg');
+      const write = await MC.triggerTronContract('tron-nile', ABANDON, 0, { contractAddress: acct.address, abi, functionName: 'balanceOf', args: [acct.address] }, ethers, false);
+      assert.strictEqual(write.txid, txid);
+      assert.strictEqual(write.function, 'balanceOf');
+    } finally { restore(); }
+  });
+
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })();

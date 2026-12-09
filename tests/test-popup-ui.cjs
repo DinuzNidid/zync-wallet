@@ -9,7 +9,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'u
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } }
 console.log('zync Wallet v1.0.3 — popup UI self-test');
-t('version bumped to 1.0.4', () => assert.strictEqual(manifest.version, '1.0.4'));
+t('version bumped to 1.0.9', () => assert.strictEqual(manifest.version, '1.0.9'));
 t('hero card + quick actions present', () => { for (const id of ['hero', 'hero-balance', 'qa-copy', 'qa-receive', 'qa-network', 'qa-lock', 'receive-panel']) assert.ok(html.includes('id="' + id + '"'), id); });
 t('tabs present (wallet/network/sites/settings)', () => { for (const tab of ['wallet', 'network', 'sites', 'settings']) assert.ok(html.includes('data-tab="' + tab + '"'), tab); });
 t('network pills + account cards + token row present', () => { for (const id of ['network-pills', 'account-cards', 'token-ico', 'balance']) assert.ok(html.includes('id="' + id + '"'), id); });
