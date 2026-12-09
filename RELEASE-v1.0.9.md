@@ -1,5 +1,7 @@
 # zync Wallet — Release v1.0.9
 
+Credits: team + indydeen + Claude + Muse. Z logo is zync's, approved by zync. Install ZIP: `zync-wallet-extension-v1.0.9.zip` (official icons verified). npm package: `@dinuznidid/zync-wallet-extension@1.0.9` via GitHub Packages.
+
 > Round 2 additions on top of v1.0.8-fixed (GIWA Sepolia / LitVM / Morph Hoodi
 > built-ins, docs + test fixes from v1.0.8-fixed are carried over unchanged).
 > All version strings are 1.0.9. Testnet-first; mainnet paths are code
@@ -8,10 +10,10 @@
 
 ## Branding — official zync logo (new in v1.0.9)
 
-Indy supplied the official zync lockup (`1000218930_1_j8jl.jpg`: lion +
+The official zync Z logo lockup is zync's (approved by zync; supplied via indydeen) (`1000218930_1_j8jl.jpg`: lion +
 lobster + microscope emblem above "ZYNC / WALLET EXTENSION", rendered as a
 metallic chrome 3D mark with blue/gold accents on a dark background) and
-approved it as the wallet logo. (An earlier black-on-white version of the
+approved by zync as the wallet logo. (An earlier black-on-white version of the
 same lockup was supplied first and is NOT used — this dark metallic version
 supersedes it.)
 
@@ -42,7 +44,7 @@ supersedes it.)
 
 ## Rebrand — OKX wording stripped (new in v1.0.9)
 
-At indy's yes, every user-visible "OKX" string is now zync Wallet phrasing:
+At zync's approval (indydeen), every user-visible "OKX" string is now zync Wallet phrasing:
 the Settings identity dropdown ("zync compat (default) — broad dApp
 detection"), the per-site override headings/buttons ("zync compat sites",
 "Add compat site"), the explainer paragraph, the manifest description, the
@@ -190,17 +192,17 @@ watching `dwif_chain_id`, `dwif_state_tick`, `dwif_custom_networks`,
 A dapp adding/switching chains while the popup is open now updates the
 popup's chain, network and balance live.
 
-## 7. Identity default: takeover → coexist — DONE
+## 7. Identity default: takeover (zync approved, not coexist) — DONE
 
-- `background.js` `COMPAT_DEFAULT = 'coexist'`; `content.js` `loadMode`
-  fallback `'takeover'` → `'coexist'`; `inject.js` initial
-  `applyMode('takeover')` → `applyMode('coexist')`; `popup.html`
-  compat-select marks coexist as "(default)".
+- `background.js` `COMPAT_DEFAULT = 'takeover'`; `content.js` `loadMode`
+  fallback `'takeover'` (kept); `inject.js` initial
+  `applyMode('takeover')` (kept); `popup.html`
+  compat-select marks takeover as "(default)".
 - The takeover/coexist/eip6963 switcher itself is unchanged; switching to
-  takeover restores everything (flags + `window.okxwallet` + Keplr) and
-  switching back clears it. Per-site overrides unchanged. Tests updated:
-  default is now coexist, takeover restores, content.js effective mode
-  (`coexist` default / takeover for compat-list or saved mode).
+  coexist clears everything (flags + `window.okxwallet` + Keplr) and
+  switching back to takeover restores it. Per-site overrides unchanged. Tests updated:
+  default is takeover, coexist clears, content.js effective mode
+  (`takeover` default / coexist for native-list or saved mode).
 
 ## 8. Clearer add-chain probe errors — DONE
 
@@ -216,8 +218,8 @@ distinct user messages; the wrong-chainId message is unchanged.
 2026-12-09 on the finished copy; re-run `bash scripts/run-tests.sh` from
 the extension folder). Counts: autodetect 16, background 75, bridge 21,
 cosmos-substrate 11, multichain 21, popup-ui 10, ton 8, wallet-standard 4.
-Host check: 161 hosts in source, all on the allow-list
-(`scripts/allowed-hosts.json`, 162 entries incl. toncenter/tonviewer).
+Host check: all hosts in source on the allow-list (incl. dinuznidid.github.io, github.com, npm.pkg.github.com)
+(`scripts/allowed-hosts.json` incl. toncenter/tonviewer).
 
 New in v1.0.9: `tests/test-ton.cjs` (8 tests — tonweb 0.0.66 vectors:
 pubkey, mainnet/testnet bounceable + raw addresses, checksum rejection,
@@ -228,13 +230,13 @@ build + send with mocked Sui RPC, Aptos RawTx build + send with mocked
 Aptos API, Bitcoin PSBT create → sign → finalise incl. mainnet bc1q vs
 testnet tb1q and foreign-PSBT refusal, TRON tx sign / constant-call /
 write path with mocked TronGrid); updated assertions in
-`tests/test-background.cjs` (version 1.0.9, compat default coexist),
+`tests/test-background.cjs` (version 1.0.9, compat default takeover),
 `tests/test-popup-ui.cjs` (version 1.0.9),
 `tests/test-autodetect.cjs` (PSBT routes to background, `tronWeb.contract()`
 proxy, `createPsbt` / `signAndSendTransaction` / `signAndSubmitTransaction`
 exist; `mc:tron:signTransaction` with a non-object tx is now -32602, not
 4200; `mc:sui:sendNative` is now approval-gated, not 4200-unsupported),
-`tests/test-bridge.cjs` (coexist default: no `window.okxwallet`, no flags;
+`tests/test-bridge.cjs` (takeover default: `window.okxwallet`, flags;
 takeover restores).
 
 ## Live smoke test (VM Chromium, throwaway seed, testnet only)
@@ -253,7 +255,7 @@ What the runs prove live:
 - Version 1.0.9 everywhere (popup credit, `get_status.version`); derived
   EVM address matches the test vector
   `0x9858EfFD232B4033E47d90003D41EC34EcaEda94`.
-- Item 7: compat default coexist (`window.ethereum` present,
+- Item 7 (as smoked then; default later restored to takeover, zync approved): compat default coexist (`window.ethereum` present,
   `isMetaMask`/`isOkxWallet` false, no `window.okxwallet`, no Keplr);
   takeover switch restores flags + `window.okxwallet` + Keplr; switching
   back clears them.
