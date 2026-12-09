@@ -1,4 +1,4 @@
-// dApp Runner — local test dApp for the zync Wallet extension (v1.0.0).
+// dApp Runner — local test dApp for the zync Wallet extension (v1.0.9).
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Uses only window.ethereum (injected by the extension). No seed, no private
 // key, no transaction by default. The send test is gated behind a checkbox
@@ -13,7 +13,7 @@ function tick(name, ok) {
   li.textContent = (ok ? '✓ ' : '✗ ') + li.textContent.replace(/^[✓✗] /, '');
 }
 function show(text) { out.textContent = text; }
-const TESTNETS = [11155111, 84532, 421614, 11155420, 80002, 97, 5042002, 46630, 560048, 59141, 534351, 300, 5003, 43113, 10143, 10200, 1439];
+const TESTNETS = [11155111, 84532, 421614, 11155420, 80002, 97, 5042002, 46630, 560048, 59141, 534351, 300, 5003, 43113, 10143, 10200, 1439, 2910, 4441, 6343, 91342]; // v1.0.8-fixed: + Morph Hoodi 2910, LitVM LiteForge 4441, MegaETH 6343, GIWA Sepolia 91342 (kept in sync with background.js TESTNETS)
 let connectedAddress = null;
 let lastSignature = null;
 let lastMessage = null;
@@ -22,7 +22,9 @@ function providerPresent() {
   const ok = !!(window.ethereum && window.ethereum.isDwifWallet);
   document.getElementById('status').textContent = ok
     ? 'Extension provider: detected (window.ethereum.isDwifWallet = true)'
-    : 'Extension provider: NOT detected. Load the extension in Chrome first (see README), then reload this page.';
+    : (location.protocol === 'chrome-extension:'
+        ? 'Extension provider: NOT detected. Chrome does not inject wallets into extension pages. Serve this folder locally (python3 -m http.server 8000) and open http://localhost:8000/runner/ instead.'
+        : 'Extension provider: NOT detected. Load the extension in Chrome first (see README), then reload this page.');
   tick('provider', ok);
   return ok;
 }

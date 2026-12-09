@@ -20,7 +20,7 @@ function boot() {
   ctx.self = ctx;
   const ethersSrc = fs.readFileSync(path.join(root, 'vendor/ethers.umd.min.js'), 'utf8');
   const mcSrc = fs.readFileSync(path.join(root, 'multichain.js'), 'utf8');
-  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : ethersSrc, ctx);
+  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : String(f).includes('ton.js') ? fs.readFileSync(path.join(root, 'ton.js'), 'utf8') : ethersSrc, ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'background.js'), 'utf8'), ctx);
   function call(type, extra, sender) { return new Promise((resolve) => handler({ type, ...extra }, sender || UI, resolve)); }
   const dapp = (method, params) => call('provider_request', { method, params }, DAPP);
@@ -171,7 +171,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
     w.ctl.autoAnswer = 'approve';
     assert.strictEqual((await w.dapp('mc:sui:signTransaction', [{ transactionBlockBytes: '' }])).code, -32602);
     assert.strictEqual((await w.dapp('mc:sui:signTransaction', [{ transactionBlockBytes: 'not-base64!!!' }])).code, -32602);
-    assert.strictEqual((await w.dapp('mc:tron:signTransaction', [{ transaction: b64tx }])).code, 4200);
+    assert.strictEqual((await w.dapp('mc:tron:signTransaction', [{ transaction: b64tx }])).code, -32602); // v1.0.9: TRON tx signing implemented — a non-object transaction is now an invalid-input error, not 4200
   });
   await t('v1.0.2 mc:aptos:signTransaction approval-gated; approval shows sender; signature verifies', async () => {
     const MC = w.ctx.ZyncMC, T = MC._test;
@@ -226,13 +226,15 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
       assert.ok(b.ok, b.error); assert.strictEqual(b.result.raw, '3600'); assert.strictEqual(b.result.confirmed, '3000'); assert.strictEqual(b.result.unconfirmed, '600');
     } finally { w.ctx.fetch = realFetch; }
   });
-  await t('non-EVM: grants per-origin, cleared by revoke; Sui/Aptos send unsupported; sendNative gated; unknown family refused', async () => {
+  await t('non-EVM: grants per-origin, cleared by revoke; Sui send approval-gated (v1.0.9, no longer unsupported); sendNative gated; unknown family refused', async () => {
     const OTHER = { id: 'testid', url: 'https://other.example/', origin: 'https://other.example', tab: { id: 2, windowId: 1, url: 'https://other.example/' } };
     const x = await w.call('provider_request', { method: 'mc:sui:signMessage', params: [{ message: 'x' }] }, OTHER);
     assert.strictEqual(x.ok, false); assert.strictEqual(x.code, 4100);
     assert.ok(empty(await w.call('provider_request', { method: 'mc:sui:accounts', params: [{}] }, OTHER)));
+    w.ctl.autoAnswer = 'reject'; // v1.0.9: Sui send is implemented — assert the approval gate, not 4200 (no live send in tests)
     const sx = await w.dapp('mc:sui:sendNative', [{ to: '0x' + '11'.repeat(32), amount: '1' }]);
-    assert.strictEqual(sx.ok, false); assert.strictEqual(sx.code, 4200);
+    assert.strictEqual(sx.ok, false); assert.strictEqual(sx.code, 4001);
+    w.ctl.autoAnswer = 'approve';
     const a = await w.call('mc_addresses', {});
     w.ctl.autoAnswer = 'reject';
     const sr = await w.dapp('mc:solana:sendNative', [{ to: a.addresses.solana.address, amount: '0.001' }]);

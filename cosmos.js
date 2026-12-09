@@ -1,4 +1,4 @@
-// zync Wallet Cosmos + Injective core v1.0.4 — Keplr-compatible, no new dependencies.
+// zync Wallet Cosmos + Injective core v1.0.9 — Keplr-compatible, no new dependencies.
 // Cosmos: BIP-44 m/44'/118'/0'/0/i secp256k1, bech32(ripemd160(sha256(pubkey))),
 // amino = secp256k1 over sha256(canonical amino JSON), direct = secp256k1 over
 // sha256(protobuf SignDoc). Injective native INJ: eth derivation m/44'/60'/0'/0/i,

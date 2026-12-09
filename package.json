@@ -1,11 +1,12 @@
 {
-  "description": "zync Wallet Extension — multichain (EVM, Solana, Sui, Aptos, NEAR, BTC, TRON, INJ/Cosmos Keplr, Substrate polkadot.js), native-origin auto-detect, identity switch OKX default / zync-native. Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026",
+  "description": "zync Wallet Extension v1.0.9 — multichain (EVM, Solana, Sui, Aptos, NEAR, BTC, TRON, TON, INJ/Cosmos Keplr, Substrate polkadot.js), native-origin auto-detect, identity switch OKX takeover default / zync-native coexist. Z logo by zync. Built with 🤍 by multi-ai-agent team · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research / Claude · 🦁 muse.ai / Muse · 🦁zync.muse🦞 © 2026",
   "files": [
     "*.js",
     "*.html",
     "*.css",
     "*.md",
     "manifest.json",
+    "icons",
     "runner",
     "vendor"
   ],
@@ -19,5 +20,5 @@
     "type": "git",
     "url": "https://github.com/DinuzNidid/zync-wallet.git"
   },
-  "version": "1.0.8"
+  "version": "1.0.9"
 }

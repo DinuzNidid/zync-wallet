@@ -1,4 +1,4 @@
-// zync Wallet multichain core v1.0.3 — non-EVM families, no new dependencies.
+// zync Wallet multichain core v1.0.9 — non-EVM families, no new dependencies.
 // Derivation: BIP-39 seed (ethers Mnemonic.computeSeed) -> SLIP-0010 ed25519
 // (Solana/Sui/Aptos/NEAR) or BIP-32 secp256k1 via ethers (BTC BIP-84, TRON).
 // Ed25519 signing via WebCrypto (Chrome 137+/Node 20+). Keys exist only in
@@ -171,7 +171,9 @@
 
   // ---- chain registry ---------------------------------------------------------
   // send: native transfer implemented; sign: message signing implemented.
-  // txSign: transaction (BCS/raw-bytes) signing implemented (v1.0.2); send stays false where execution is not implemented.
+  // txSign: transaction (BCS/raw-bytes) signing implemented (v1.0.2); v1.0.9: send is
+  // implemented for every family (Sui PTB execution, Aptos RawTransaction submit,
+  // TRON trigger, BTC PSBT). No family is sign-only any more.
   const CHAINS = {
     'solana-devnet': { family: 'solana', name: 'Solana Devnet', symbol: 'SOL', decimals: 9, mainnet: false, rpc: 'https://api.devnet.solana.com', explorer: 'https://explorer.solana.com/?cluster=devnet', send: true, sign: true },
     'solana-testnet': { family: 'solana', name: 'Solana Testnet', symbol: 'SOL', decimals: 9, mainnet: false, rpc: 'https://api.testnet.solana.com', explorer: 'https://explorer.solana.com/?cluster=testnet', send: true, sign: true },
@@ -181,12 +183,12 @@
     'tron-nile': { family: 'tron', name: 'TRON Nile Testnet', symbol: 'TRX', decimals: 6, mainnet: false, api: 'https://nile.trongrid.io', explorer: 'https://nile.tronscan.org', send: true, sign: true },
     'tron-shasta': { family: 'tron', name: 'TRON Shasta Testnet', symbol: 'TRX', decimals: 6, mainnet: false, api: 'https://api.shasta.trongrid.io', explorer: 'https://shasta.tronscan.org', send: true, sign: true },
     'tron-mainnet': { family: 'tron', name: 'TRON', symbol: 'TRX', decimals: 6, mainnet: true, api: 'https://api.trongrid.io', explorer: 'https://tronscan.org', send: true, sign: true },
-    'sui-testnet': { family: 'sui', name: 'Sui Testnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.testnet.sui.io:443', explorer: 'https://suiscan.xyz/testnet', send: false, sign: true, txSign: true },
-    'sui-devnet': { family: 'sui', name: 'Sui Devnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.devnet.sui.io:443', explorer: 'https://suiscan.xyz/devnet', send: false, sign: true, txSign: true },
-    'sui-mainnet': { family: 'sui', name: 'Sui', symbol: 'SUI', decimals: 9, mainnet: true, rpc: 'https://fullnode.mainnet.sui.io:443', explorer: 'https://suiscan.xyz/mainnet', send: false, sign: true, txSign: true },
-    'aptos-testnet': { family: 'aptos', name: 'Aptos Testnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.testnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=testnet', send: false, sign: true, txSign: true },
-    'aptos-devnet': { family: 'aptos', name: 'Aptos Devnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.devnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=devnet', send: false, sign: true, txSign: true },
-    'aptos-mainnet': { family: 'aptos', name: 'Aptos', symbol: 'APT', decimals: 8, mainnet: true, api: 'https://fullnode.mainnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=mainnet', send: false, sign: true, txSign: true },
+    'sui-testnet': { family: 'sui', name: 'Sui Testnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.testnet.sui.io:443', explorer: 'https://suiscan.xyz/testnet', send: true, sign: true, txSign: true },
+    'sui-devnet': { family: 'sui', name: 'Sui Devnet', symbol: 'SUI', decimals: 9, mainnet: false, rpc: 'https://fullnode.devnet.sui.io:443', explorer: 'https://suiscan.xyz/devnet', send: true, sign: true, txSign: true },
+    'sui-mainnet': { family: 'sui', name: 'Sui', symbol: 'SUI', decimals: 9, mainnet: true, rpc: 'https://fullnode.mainnet.sui.io:443', explorer: 'https://suiscan.xyz/mainnet', send: true, sign: true, txSign: true },
+    'aptos-testnet': { family: 'aptos', name: 'Aptos Testnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.testnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=testnet', send: true, sign: true, txSign: true },
+    'aptos-devnet': { family: 'aptos', name: 'Aptos Devnet', symbol: 'APT', decimals: 8, mainnet: false, api: 'https://fullnode.devnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=devnet', send: true, sign: true, txSign: true },
+    'aptos-mainnet': { family: 'aptos', name: 'Aptos', symbol: 'APT', decimals: 8, mainnet: true, api: 'https://fullnode.mainnet.aptoslabs.com/v1', explorer: 'https://explorer.aptoslabs.com/?network=mainnet', send: true, sign: true, txSign: true },
     'near-testnet': { family: 'near', name: 'NEAR Testnet', symbol: 'NEAR', decimals: 24, mainnet: false, rpc: 'https://rpc.testnet.near.org', explorer: 'https://testnet.nearblocks.io', send: true, sign: true },
     'near-mainnet': { family: 'near', name: 'NEAR', symbol: 'NEAR', decimals: 24, mainnet: true, rpc: 'https://rpc.mainnet.near.org', explorer: 'https://nearblocks.io', send: true, sign: true }
   };
@@ -351,6 +353,8 @@
     if (c.family === 'near') return { ...(await sendNear(c, acct, to, units)), from: acct.address };
     if (c.family === 'tron') return { ...(await sendTron(c, acct, to, units, ethersLib)), from: acct.address };
     if (c.family === 'bitcoin') return { ...(await sendBitcoin(c, acct, to, units, ethersLib)), from: acct.address };
+    if (c.family === 'sui') return { ...(await sendSui(c, acct, to, units)), from: acct.address };
+    if (c.family === 'aptos') return { ...(await sendAptos(c, acct, to, units)), from: acct.address };
     throw new Error('Unsupported family.');
   }
   async function signMessage(chainId, payload, index, message, ethersLib) {
@@ -430,8 +434,229 @@
     return { address: acct.address, signature: sigHex, publicKey: pubHex, authenticator: { type: 'ed25519', publicKey: pubHex, signature: sigHex } };
   }
 
+  // ---- v1.0.9: Sui / Aptos SEND (real execution, not signing-only) --------
+  // Sui: build a Programmable Transaction Block (PTB) in BCS and execute it.
+  // The transfer is SplitCoins(GasCoin, [amount]) + TransferObjects([Result(0)], recipient)
+  // — no separate coin object needed; the gas coin is the payment object.
+  // TransactionData V1 BCS layout (sui-types field order):
+  //   variant 0 (V1) | kind 0 (ProgrammableTransaction) | inputs | commands |
+  //   sender (32) | gasData { payment: Vec<ObjectRef>, owner (32), price u64, budget u64 } |
+  //   expiration 0 (None). ObjectRef = { objectId (32), version u64, digest (32, base58) }.
+  // CallArg: 0 = Pure(Vec<u8>), 1 = Object(...). Command: 1 = TransferObjects,
+  // 2 = SplitCoins. Argument: 0 = GasCoin, 1 = Input(u16), 2 = Result(u16).
+  function uleb128(n) {
+    n = BigInt(n); const out = [];
+    for (;;) { let b = Number(n & 0x7fn); n >>= 7n; if (n) out.push(b | 0x80); else { out.push(b); break; } }
+    return new Uint8Array(out);
+  }
+  function bcsVec(items) { return concat(uleb128(items.length), ...items); }
+  function bcsString(s) { const b = enc.encode(String(s)); return concat(uleb128(b.length), b); }
+  function bcsAddress(hex32) {
+    const h = String(hex32).replace(/^0x/, '');
+    if (!/^[0-9a-fA-F]{64}$/.test(h)) throw new Error('Invalid 32-byte address: ' + String(hex32).slice(0, 40));
+    return unhex(h);
+  }
+  function buildSuiTransferPtb(o) {
+    const sender = bcsAddress(o.sender), recipient = bcsAddress(o.recipient);
+    const gasCoin = { objectId: bcsAddress(o.gasCoin.objectId), version: BigInt(o.gasCoin.version), digest: base58Decode(o.gasCoin.digest) };
+    if (gasCoin.digest.length !== 32) throw new Error('Sui coin digest must decode to 32 bytes.');
+    const objectRef = concat(gasCoin.objectId, u64le(gasCoin.version), gasCoin.digest);
+    const pureAmount = concat(new Uint8Array([0]), bcsVec([u64le(BigInt(o.amount))])); // CallArg::Pure(BCS u64)
+    const pureRecipient = concat(new Uint8Array([0]), bcsVec([recipient])); // CallArg::Pure(BCS Address)
+    const inputs = bcsVec([pureAmount, pureRecipient]);
+    const splitCoins = concat(new Uint8Array([2]), new Uint8Array([0]), bcsVec([concat(new Uint8Array([1]), u16le(0))])); // SplitCoins(GasCoin, [Input(0)])
+    const transfer = concat(new Uint8Array([1]), bcsVec([concat(new Uint8Array([2]), u16le(0))]), concat(new Uint8Array([1]), u16le(1))); // TransferObjects([Result(0)], Input(1))
+    const commands = bcsVec([splitCoins, transfer]);
+    const gasData = concat(bcsVec([objectRef]), sender, u64le(BigInt(o.gasPrice)), u64le(BigInt(o.gasBudget)));
+    return concat(new Uint8Array([0, 0]), inputs, commands, sender, gasData, new Uint8Array([0]));
+  }
+  function u16le(n) { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, Number(n), true); return b; }
+  async function sendSui(c, acct, to, amount) {
+    const coins = await rpc(c.rpc, 'suix_getCoins', [acct.address, '0x2::sui::SUI']);
+    const list = (coins && coins.data) || [];
+    if (!list.length) throw new Error('No SUI coins on ' + c.name + ' — fund the wallet first (testnet faucet).');
+    const gasPrice = BigInt((await rpc(c.rpc, 'suix_getReferenceGasPrice', [])).toString());
+    const sorted = [...list].sort((a, b) => BigInt(b.balance) - BigInt(a.balance));
+    let budget = 10000000n; // 0.01 SUI provisional budget; dry-run trims it below.
+    const build = (coin, bgt) => buildSuiTransferPtb({ sender: acct.address, recipient: to, amount, gasCoin: { objectId: coin.coinObjectId, version: coin.version, digest: coin.digest }, gasPrice, gasBudget: bgt });
+    let coin = sorted[0];
+    try {
+      const dry = await rpc(c.rpc, 'sui_dryRunTransactionBlock', [{ transactionBlockBytes: b64(build(coin, budget)) }]);
+      const gu = dry && dry.effects && dry.effects.gasUsed;
+      if (gu) {
+        const need = BigInt(gu.computationCost || 0) + BigInt(gu.storageCost || 0) - BigInt(gu.storageRebate || 0);
+        const trimmed = need > 0n ? (need * 12n) / 10n : budget;
+        budget = trimmed < 1000000n ? 1000000n : trimmed;
+      }
+    } catch (e) { /* dry-run unavailable — keep the provisional budget */ }
+    coin = sorted.find((x) => BigInt(x.balance) >= amount + budget);
+    if (!coin) throw new Error('Insufficient SUI balance (need amount + ~' + budget.toString() + ' MIST gas; largest coin is ' + sorted[0].balance + ' MIST).');
+    const txBytes = build(coin, budget);
+    const sig = await acct.sign(suiTxDigest(txBytes));
+    const signature = b64(concat(new Uint8Array([0]), sig, acct.pub));
+    const res = await rpc(c.rpc, 'sui_executeTransactionBlock', [{ transactionBlockBytes: b64(txBytes), signature: [signature], options: { showEffects: true }, requestType: 'WaitForLocalExecution' }]);
+    const status = res && res.effects && res.effects.status;
+    if (!status || status.status !== 'success') throw new Error('Sui transaction failed: ' + JSON.stringify(status || res).slice(0, 300));
+    const digest = res.digest;
+    return { hash: digest, digest, explorerTx: c.explorer + '/txblock/' + digest };
+  }
+
+  // Aptos: build a BCS RawTransaction for 0x1::aptos_account::transfer and submit it.
+  // RawTransaction BCS: sender (32) | sequence_number u64 | payload (EntryFunction = 2) |
+  //   max_gas_amount u64 | gas_unit_price u64 | expiration_timestamp_secs u64 | chain_id u8.
+  // EntryFunction: module { address (32), name String } | function String |
+  //   ty_args Vec<TypeTag> (empty) | args Vec<Vec<u8>> [BCS address, BCS u64].
+  function buildAptosTransferRawTx(o) {
+    const moduleId = concat(unhex('0000000000000000000000000000000000000000000000000000000000000001'), bcsString('aptos_account'));
+    const payload = concat(new Uint8Array([2]), moduleId, bcsString('transfer'), uleb128(0), bcsVec([bcsAddress(o.recipient), u64le(BigInt(o.amount))]));
+    return concat(bcsAddress(o.sender), u64le(BigInt(o.sequenceNumber)), payload, u64le(BigInt(o.maxGasAmount)), u64le(BigInt(o.gasUnitPrice)), u64le(BigInt(o.expiration)), new Uint8Array([o.chainId]));
+  }
+  async function sendAptos(c, acct, to, amount) {
+    const info = await fetchJson(c.api + '/accounts/' + acct.address);
+    if (!info || info.sequence_number === undefined) throw new Error('Aptos account not found on ' + c.name + ' — fund the wallet first (testnet faucet).');
+    const seq = BigInt(info.sequence_number);
+    const ledger = await fetchJson(c.api + '/');
+    const chainId = Number(ledger && ledger.chain_id !== undefined ? ledger.chain_id : (c.mainnet ? 1 : 2));
+    const expiration = Math.floor(Date.now() / 1000) + 600;
+    const rawTx = buildAptosTransferRawTx({ sender: acct.address, sequenceNumber: seq, recipient: to, amount, maxGasAmount: 2000, gasUnitPrice: 100, expiration, chainId });
+    const sig = await acct.sign(concat(aptosTxDomainHash(), rawTx));
+    const body = {
+      sender: acct.address, sequence_number: seq.toString(), max_gas_amount: '2000', gas_unit_price: '100',
+      expiration_timestamp_secs: String(expiration),
+      payload: { type: 'entry_function_payload', function: '0x1::aptos_account::transfer', type_arguments: [], arguments: [to, amount.toString()] },
+      signature: { type: 'ed25519_signature', public_key: '0x' + hex(acct.pub), signature: '0x' + hex(sig) }
+    };
+    const submitted = await fetchJson(c.api + '/transactions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!submitted || !submitted.hash) throw new Error('Aptos submit failed: ' + JSON.stringify(submitted).slice(0, 300));
+    const hash = submitted.hash;
+    const deadline = Date.now() + 30000;
+    for (;;) {
+      const tx = await fetchJson(c.api + '/transactions/by_hash/' + hash).catch(() => null);
+      if (tx && tx.type === 'user_transaction') {
+        if (!tx.success) throw new Error('Aptos transaction failed on-chain: ' + JSON.stringify(tx.vm_status || tx).slice(0, 300));
+        return { hash, explorerTx: c.explorer + '/txn/' + hash };
+      }
+      if (Date.now() > deadline) return { hash, pending: true, explorerTx: c.explorer + '/txn/' + hash };
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  // ---- v1.0.9: TRON transaction signing + smart-contract calls (TronGrid) --
+  // signTronTransaction signs ANY TronGrid transaction object (txID-based,
+  // same scheme as sendTron) after verifying the tx owner is our address when
+  // the raw data carries one. triggerTronContract ABI-encodes the call with
+  // ethers, asks TronGrid to build the trigger transaction, signs and
+  // broadcasts it (write) or decodes the constant result (read).
+  async function signTronTransaction(chainId, payload, index, txObject, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'tron') throw new Error('Not a TRON chain: ' + chainId);
+    const tx = typeof txObject === 'string' ? JSON.parse(txObject) : txObject;
+    if (!tx || typeof tx !== 'object' || !tx.txID || !/^[0-9a-fA-F]{64}$/.test(tx.txID)) throw new Error('TRON transaction object needs a 64-hex txID.');
+    const acct = await deriveFamily(payload, 'tron', index, ethersLib, c.mainnet);
+    const raw = tx.raw_data || {};
+    if (raw.contract && Array.isArray(raw.contract) && raw.contract[0] && raw.contract[0].parameter && raw.contract[0].parameter.value) {
+      const owner = raw.contract[0].parameter.value.owner_address;
+      if (owner) {
+        const ownerB58 = await base58CheckEncode(unhex(String(owner)));
+        if (ownerB58 !== acct.address) throw new Error('TRON transaction owner (' + ownerB58 + ') does not match your account (' + acct.address + '). Refusing to sign.');
+      }
+    }
+    const sig = new ethersLib.SigningKey(acct.privateKey).sign('0x' + tx.txID);
+    const signature = sig.r.slice(2) + sig.s.slice(2) + sig.v.toString(16).padStart(2, '0');
+    const signedTx = { ...tx, signature: [...(Array.isArray(tx.signature) ? tx.signature : []), signature] };
+    return { address: acct.address, txid: tx.txID, signature, signedTransaction: signedTx };
+  }
+  async function broadcastTronTransaction(chainId, signedTx) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'tron') throw new Error('Not a TRON chain: ' + chainId);
+    const res = await fetchJson(c.api + '/wallet/broadcasttransaction', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(signedTx) });
+    if (!res.result) throw new Error('TRON broadcast failed: ' + JSON.stringify(res).slice(0, 200));
+    const txid = signedTx.txID || res.txid;
+    return { hash: txid, txid, explorerTx: c.explorer + '/#/transaction/' + txid };
+  }
+  async function triggerTronContract(chainId, payload, index, opts, ethersLib, readOnly) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'tron') throw new Error('Not a TRON chain: ' + chainId);
+    const contractAddress = String(opts.contractAddress || '');
+    const cp = await base58CheckDecode(contractAddress);
+    if (cp.length !== 21 || cp[0] !== 0x41) throw new Error('Invalid TRON contract address.');
+    if (!Array.isArray(opts.abi)) throw new Error('TRON contract call needs an ABI array.');
+    const fn = opts.abi.find((x) => x && x.type === 'function' && x.name === opts.functionName);
+    if (!fn) throw new Error('Function ' + String(opts.functionName).slice(0, 64) + ' not found in the supplied ABI.');
+    const iface = new ethersLib.Interface(opts.abi);
+    // TRON dApps pass addresses base58 ('T…'); ethers ABI-encoding needs the
+    // 20-byte hex form, so convert any base58 TRON address arg first.
+    const encodedArgs = [];
+    for (const a of (Array.isArray(opts.args) ? opts.args : [])) {
+      if (typeof a === 'string' && /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) {
+        const dec = await base58CheckDecode(a);
+        encodedArgs.push(dec.length === 21 && dec[0] === 0x41 ? '0x' + hex(dec.slice(1)) : a);
+      } else encodedArgs.push(a);
+    }
+    const data = iface.encodeFunctionData(opts.functionName, encodedArgs);
+    const selector = fn.name + '(' + (fn.inputs || []).map((i) => i.type).join(',') + ')';
+    const parameter = data.slice(10); // ABI-encoded args, no 0x
+    const acct = await deriveFamily(payload, 'tron', index, ethersLib, c.mainnet);
+    if (readOnly) {
+      const res = await fetchJson(c.api + '/wallet/triggerconstantcontract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ owner_address: acct.address, contract_address: contractAddress, function_selector: selector, parameter, visible: true }) });
+      if (!res.result || !res.result.result) throw new Error('TRON constant call failed: ' + JSON.stringify(res).slice(0, 300));
+      const out = (res.constant_result || [])[0] || '';
+      let decoded = null;
+      try { decoded = [...iface.decodeFunctionResult(opts.functionName, '0x' + out)].map((v) => (typeof v === 'bigint' ? v.toString() : v)); } catch (e) { decoded = null; }
+      return { address: acct.address, result: out ? '0x' + out : '0x', decoded, energyUsed: res.energy_used };
+    }
+    const feeLimit = opts.feeLimit !== undefined ? Number(opts.feeLimit) : 100000000; // 100 TRX default
+    const callValue = opts.callValue !== undefined ? Number(opts.callValue) : 0;
+    const res = await fetchJson(c.api + '/wallet/triggersmartcontract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ owner_address: acct.address, contract_address: contractAddress, function_selector: selector, parameter, fee_limit: feeLimit, call_value: callValue, visible: true }) });
+    if (!res.result || !res.transaction) throw new Error('TRON trigger failed: ' + JSON.stringify(res).slice(0, 300));
+    const signed = await signTronTransaction(chainId, payload, index, res.transaction, ethersLib);
+    const bc = await broadcastTronTransaction(chainId, signed.signedTransaction);
+    return { ...bc, address: acct.address, function: opts.functionName, contractAddress };
+  }
+
+  // ---- v1.0.9: Sui execute + Aptos submit (dApp-built transactions) --------
+  // executeSuiTransaction signs a dApp-supplied BCS TransactionData and executes
+  // it (sui:signAndSendTransaction). submitAptosTransaction signs a dApp-supplied
+  // BCS RawTransaction and submits it as BCS (aptos:signAndSubmitTransaction):
+  // POST /transactions with Content-Type: application/x-bcs and a BCS
+  // SignedTransaction (RawTransaction + Ed25519 authenticator variant 0).
+  // Both verify the sender is our account first.
+  async function executeSuiTransaction(chainId, payload, index, txBytes, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'sui') throw new Error('Not a Sui chain: ' + chainId);
+    const bytes = U8(txBytes);
+    if (!bytes.length || bytes.length > 65536) throw new Error('Transaction bytes must be 1-65536 bytes.');
+    const acct = await deriveFamily(payload, 'sui', index, ethersLib, c.mainnet);
+    const sig = await acct.sign(suiTxDigest(bytes));
+    const signature = b64(concat(new Uint8Array([0]), sig, acct.pub));
+    const res = await rpc(c.rpc, 'sui_executeTransactionBlock', [{ transactionBlockBytes: b64(bytes), signature: [signature], options: { showEffects: true }, requestType: 'WaitForLocalExecution' }]);
+    const status = res && res.effects && res.effects.status;
+    if (!status || status.status !== 'success') throw new Error('Sui transaction failed: ' + JSON.stringify(status || res).slice(0, 300));
+    return { hash: res.digest, digest: res.digest, signature, explorerTx: c.explorer + '/txblock/' + res.digest };
+  }
+  async function aptosWaitForTx(c, hash) {
+    const deadline = Date.now() + 30000;
+    for (;;) {
+      const tx = await fetchJson(c.api + '/transactions/by_hash/' + hash).catch(() => null);
+      if (tx && tx.type === 'user_transaction') {
+        if (!tx.success) throw new Error('Aptos transaction failed on-chain: ' + JSON.stringify(tx.vm_status || tx).slice(0, 300));
+        return { hash, explorerTx: c.explorer + '/txn/' + hash };
+      }
+      if (Date.now() > deadline) return { hash, pending: true, explorerTx: c.explorer + '/txn/' + hash };
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  async function submitAptosTransaction(chainId, payload, index, rawTxBytes, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'aptos') throw new Error('Not an Aptos chain: ' + chainId);
+    const bytes = U8(rawTxBytes);
+    if (bytes.length < 41) throw new Error('Aptos transaction bytes too short.');
+    const acct = await deriveFamily(payload, 'aptos', index, ethersLib, c.mainnet);
+    const sender = '0x' + hex(bytes.slice(0, 32));
+    if (sender.toLowerCase() !== acct.address.toLowerCase()) throw new Error('Aptos transaction sender (' + sender + ') does not match your account (' + acct.address + '). Refusing to sign.');
+    const sig = await acct.sign(concat(aptosTxDomainHash(), bytes));
+    const signedTx = concat(bytes, new Uint8Array([0]), acct.pub, sig); // SignedTransaction BCS: rawTx + authenticator variant 0 (Ed25519)
+    const submitted = await fetchJson(c.api + '/transactions', { method: 'POST', headers: { 'content-type': 'application/x-bcs' }, body: signedTx });
+    if (!submitted || !submitted.hash) throw new Error('Aptos BCS submit failed: ' + JSON.stringify(submitted).slice(0, 300));
+    const res = await aptosWaitForTx(c, submitted.hash);
+    return { ...res, signature: '0x' + hex(sig), publicKey: '0x' + hex(acct.pub) };
+  }
+
   // ---- BIP-322 "simple" Bitcoin message signing (P2WPKH only) --------------
-  // BIP-322 v2.1.0: message_hash = BIP340-tagged hash (tag "BIP0322-signed-message");
   // to_spend = version 0, one input (prevout 000...000:FFFFFFFF, scriptSig OP_0 PUSH32[message_hash]),
   // one 0-value output to the message_challenge scriptPubKey; to_sign spends to_spend:0
   // with a single 0-value OP_RETURN output. The witness [DERsig+SIGHASH_ALL, pubkey] is
@@ -485,6 +710,229 @@
     return bip322SignMessage(privHex, acct.address, message, ethersLib);
   }
 
+  // ---- v1.0.9: Bitcoin PSBT (BIP-174) — construction, signing, finalisation ----
+  // P2WPKH only (what this wallet derives). Scope is explicit:
+  // - createPsbt: build an unsigned PSBT from our confirmed UTXOs (same coin
+  //   selection + fee estimate as sendBitcoin). No broadcast.
+  // - signPsbt: add our partial_sig to every input that pays our P2WPKH
+  //   scriptPubKey (SIGHASH_ALL only; other sighash types are refused).
+  //   Inputs that are not ours are left untouched; a PSBT with no ours inputs
+  //   is refused. The PSBT is re-serialised preserving every unknown key.
+  // - finalizePsbt: assemble final_script_witness from partial_sigs and
+  //   return the fully-signed transaction hex + txid (no broadcast).
+  // - pushPsbt: sign + finalise + broadcast via the mempool API.
+  // Taproot (P2TR) and non-P2WPKH inputs are NOT supported — refused, not faked.
+  function psbtVarintRead(buf, off) {
+    const b0 = buf[off];
+    if (b0 < 0xfd) return [b0, off + 1];
+    if (b0 === 0xfd) return [buf[off + 1] | (buf[off + 2] << 8), off + 3];
+    if (b0 === 0xfe) return [new DataView(buf.buffer, buf.byteOffset + off + 1, 4).getUint32(0, true), off + 5];
+    return [Number(new DataView(buf.buffer, buf.byteOffset + off + 1, 8).getBigUint64(0, true)), off + 9];
+  }
+  function psbtVarintWrite(n) {
+    n = Number(n);
+    if (n < 0xfd) return new Uint8Array([n]);
+    if (n <= 0xffff) return concat(new Uint8Array([0xfd]), new Uint8Array([n & 255, (n >> 8) & 255]));
+    if (n <= 0xffffffff) { const b = new Uint8Array(5); b[0] = 0xfe; new DataView(b.buffer).setUint32(1, n, true); return b; }
+    const b = new Uint8Array(9); b[0] = 0xff; new DataView(b.buffer).setBigUint64(1, BigInt(n), true); return b;
+  }
+  // Parse a PSBT into { tx, global: [[k,v]..], inputs: [[{k,v}]..], outputs: [[{k,v}]..] }.
+  // Keys/values are kept as raw Uint8Arrays so unknown fields survive a round-trip.
+  function parsePsbt(psbtB64) {
+    let bytes;
+    try { bytes = unb64(String(psbtB64)); } catch (e) { throw new Error('PSBT must be base64.'); }
+    if (bytes.length < 5 || bytes[0] !== 0x70 || bytes[1] !== 0x73 || bytes[2] !== 0x62 || bytes[3] !== 0x74 || bytes[4] !== 0xff) throw new Error('Not a PSBT (missing psbt\\xff magic).');
+    let off = 5;
+    const readMap = () => {
+      const entries = [];
+      for (;;) {
+        if (off >= bytes.length) throw new Error('Truncated PSBT map.');
+        const [klen, o1] = psbtVarintRead(bytes, off); off = o1;
+        if (klen === 0) break;
+        if (off + klen > bytes.length) throw new Error('Truncated PSBT key.');
+        const key = bytes.slice(off, off + klen); off += klen;
+        const [vlen, o2] = psbtVarintRead(bytes, off); off = o2;
+        if (off + vlen > bytes.length) throw new Error('Truncated PSBT value.');
+        const value = bytes.slice(off, off + vlen); off += vlen;
+        entries.push([key, value]);
+      }
+      return entries;
+    };
+    const global = readMap();
+    const txEntry = global.find(([k]) => k.length === 1 && k[0] === 0x00);
+    if (!txEntry) throw new Error('PSBT has no unsigned transaction (global key 0x00).');
+    const tx = parsePsbtTx(txEntry[1]);
+    const inputs = [], outputs = [];
+    for (let i = 0; i < tx.inputs.length; i++) inputs.push(readMap());
+    for (let i = 0; i < tx.outputs.length; i++) outputs.push(readMap());
+    if (off !== bytes.length) throw new Error('Trailing bytes after PSBT.');
+    return { tx, global, inputs, outputs };
+  }
+  function parsePsbtTx(b) {
+    let off = 0;
+    const version = new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true); off += 4;
+    const [nin, o1] = psbtVarintRead(b, off); off = o1;
+    const inputs = [];
+    for (let i = 0; i < nin; i++) {
+      const txid = b.slice(off, off + 32); off += 32;
+      const vout = new DataView(b.buffer, b.byteOffset + off, 4).getUint32(0, true); off += 4;
+      const [slen, o2] = psbtVarintRead(b, off); off = o2;
+      const scriptSig = b.slice(off, off + slen); off += slen;
+      const sequence = new DataView(b.buffer, b.byteOffset + off, 4).getUint32(0, true); off += 4;
+      inputs.push({ txid, vout, scriptSig, sequence });
+    }
+    const [nout, o3] = psbtVarintRead(b, off); off = o3;
+    const outputs = [];
+    for (let i = 0; i < nout; i++) {
+      const value = new DataView(b.buffer, b.byteOffset + off, 8).getBigUint64(0, true); off += 8;
+      const [slen, o4] = psbtVarintRead(b, off); off = o4;
+      const scriptPubKey = b.slice(off, off + slen); off += slen;
+      outputs.push({ value, scriptPubKey });
+    }
+    const locktime = new DataView(b.buffer, b.byteOffset + off, 4).getUint32(0, true); off += 4;
+    if (off !== b.length) throw new Error('Unsigned transaction has trailing bytes.');
+    return { version, inputs, outputs, locktime };
+  }
+  function serializePsbtTx(tx) {
+    const parts = [u32le(tx.version), psbtVarintWrite(tx.inputs.length)];
+    for (const inp of tx.inputs) parts.push(inp.txid, u32le(inp.vout), psbtVarintWrite(inp.scriptSig.length), inp.scriptSig, u32le(inp.sequence));
+    parts.push(psbtVarintWrite(tx.outputs.length));
+    for (const out of tx.outputs) parts.push(u64le(out.value), psbtVarintWrite(out.scriptPubKey.length), out.scriptPubKey);
+    parts.push(u32le(tx.locktime));
+    return concat(...parts);
+  }
+  function serializePsbt(p) {
+    const writeMap = (entries) => {
+      const parts = [];
+      for (const [k, v] of entries) parts.push(psbtVarintWrite(k.length), k, psbtVarintWrite(v.length), v);
+      parts.push(new Uint8Array([0]));
+      return concat(...parts);
+    };
+    return concat(new Uint8Array([0x70, 0x73, 0x62, 0x74, 0xff]), writeMap(p.global), ...p.inputs.map(writeMap), ...p.outputs.map(writeMap));
+  }
+  function psbtMapGet(entries, type, keySuffix) {
+    return entries.filter(([k]) => k[0] === type && (keySuffix === undefined || hex(k.slice(1)) === hex(keySuffix)));
+  }
+  function psbtWitnessUtxo(entries) {
+    const e = psbtMapGet(entries, 0x01)[0];
+    if (!e) return null;
+    const v = e[1];
+    const value = new DataView(v.buffer, v.byteOffset, 8).getBigUint64(0, true);
+    const [slen, o] = psbtVarintRead(v, 8);
+    return { value, scriptPubKey: v.slice(o, o + slen) };
+  }
+  function psbtNonWitnessUtxo(entries, vout) {
+    const e = psbtMapGet(entries, 0x00)[0];
+    if (!e) return null;
+    const prevTx = parsePsbtTx(e[1]);
+    if (vout >= prevTx.outputs.length) throw new Error('PSBT non_witness_utxo has no output ' + vout + '.');
+    return prevTx.outputs[vout];
+  }
+  function psbtSighash(tx, inputIndex, scriptCode, amount, sighashType) {
+    // BIP-143 P2WPKH sighash (same construction as sendBitcoin).
+    const outpoint = (inp) => concat(inp.txid, u32le(inp.vout));
+    const txOut = (o) => concat(u64le(o.value), psbtVarintWrite(o.scriptPubKey.length), o.scriptPubKey);
+    return (async () => {
+      const hashPrevouts = await sha256d(concat(...tx.inputs.map(outpoint)));
+      const hashSequence = await sha256d(concat(...tx.inputs.map((i) => u32le(i.sequence))));
+      const hashOutputs = await sha256d(concat(...tx.outputs.map(txOut)));
+      const inp = tx.inputs[inputIndex];
+      const preimage = concat(u32le(tx.version), hashPrevouts, hashSequence, outpoint(inp), scriptCode, u64le(amount), u32le(inp.sequence), hashOutputs, u32le(tx.locktime), u32le(sighashType));
+      return sha256d(preimage);
+    })();
+  }
+  async function createPsbt(chainId, payload, index, to, amountText, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'bitcoin') throw new Error('Not a Bitcoin chain: ' + chainId);
+    const hrp = c.mainnet ? 'bc' : 'tb';
+    const dest = bech32Decode(to);
+    if (dest.hrp !== hrp || dest.witver !== 0 || dest.program.length !== 20) throw new Error('Recipient must be a ' + (c.mainnet ? 'mainnet bc1q' : 'testnet tb1q') + ' P2WPKH address.');
+    const sats = parseUnits(amountText, 8);
+    const acct = await deriveFamily(payload, 'bitcoin', index, ethersLib, c.mainnet);
+    const utxos = await fetchJson(c.api + '/address/' + acct.address + '/utxo');
+    const fees = await fetchJson(c.api + '/v1/fees/recommended').catch(() => ({ halfHourFee: 2 }));
+    const feeRate = Math.max(1, Math.ceil(fees.halfHourFee || 2));
+    const sorted = (utxos || []).filter((u) => u.status && u.status.confirmed).sort((a, b) => b.value - a.value);
+    let selected = [], total = 0n, fee = 0n;
+    for (const u of sorted) {
+      selected.push(u); total += BigInt(u.value);
+      fee = BigInt(Math.ceil((11 + 68 * selected.length + 31 * 2) * feeRate));
+      if (total >= sats + fee) break;
+    }
+    if (!selected.length || total < sats + fee) throw new Error('Insufficient confirmed BTC balance (need amount + ~' + fee + ' sat fee).');
+    let change = total - sats - fee;
+    if (change > 0n && change < 294n) { fee += change; change = 0n; }
+    const outputs = [{ value: sats, scriptPubKey: concat(new Uint8Array([0, 20]), dest.program) }];
+    if (change > 0n) outputs.push({ value: change, scriptPubKey: concat(new Uint8Array([0, 20]), acct.hash160) });
+    const tx = {
+      version: 2,
+      inputs: selected.map((u) => ({ txid: reverseBytes(unhex(u.txid)), vout: u.vout, scriptSig: new Uint8Array(0), sequence: 0xfffffffd })),
+      outputs, locktime: 0
+    };
+    const p2wpkh = (h160) => concat(new Uint8Array([0, 20]), h160);
+    const inputs = selected.map((u) => {
+      const witUtxo = concat(u64le(BigInt(u.value)), psbtVarintWrite(22), p2wpkh(acct.hash160));
+      return [[new Uint8Array([0x01]), witUtxo]];
+    });
+    const p = { tx, global: [[new Uint8Array([0x00]), serializePsbtTx(tx)]], inputs, outputs: outputs.map(() => []) };
+    return { psbt: b64(serializePsbt(p)), address: acct.address, feeSats: fee.toString(), inputs: selected.length, chainId };
+  }
+  async function signPsbt(chainId, payload, index, psbtB64, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'bitcoin') throw new Error('Not a Bitcoin chain: ' + chainId);
+    const acct = await deriveFamily(payload, 'bitcoin', index, ethersLib, c.mainnet);
+    const p = parsePsbt(psbtB64);
+    const ourScript = concat(new Uint8Array([0, 20]), acct.hash160);
+    const scriptCode = concat(new Uint8Array([0x19, 0x76, 0xa9, 0x14]), acct.hash160, new Uint8Array([0x88, 0xac]));
+    const signingKey = new ethersLib.SigningKey(acct.privateKey);
+    const signedInputs = [];
+    for (let i = 0; i < p.tx.inputs.length; i++) {
+      const entries = p.inputs[i];
+      const wit = psbtWitnessUtxo(entries) || psbtNonWitnessUtxo(entries, p.tx.inputs[i].vout);
+      if (!wit) throw new Error('PSBT input ' + i + ' has no witness_utxo or non_witness_utxo — cannot sign.');
+      if (hex(wit.scriptPubKey) !== hex(ourScript)) continue; // not ours: leave untouched
+      if (wit.scriptPubKey.length !== 22 || wit.scriptPubKey[0] !== 0 || wit.scriptPubKey[1] !== 20) throw new Error('PSBT input ' + i + ' is not P2WPKH — unsupported.');
+      const shEntry = psbtMapGet(entries, 0x03)[0];
+      const sighashType = shEntry ? new DataView(shEntry[1].buffer, shEntry[1].byteOffset, 4).getUint32(0, true) : 1;
+      if (sighashType !== 1) throw new Error('PSBT input ' + i + ' uses sighash type ' + sighashType + ' — only SIGHASH_ALL (1) is supported.');
+      if (psbtMapGet(entries, 0x02, acct.pubCompressed).length) continue; // already signed by us
+      const sighash = await psbtSighash(p.tx, i, scriptCode, wit.value, sighashType);
+      const sig = signingKey.sign('0x' + hex(sighash));
+      const derSig = concat(derEncodeSignature(sig.r.slice(2), sig.s.slice(2)), new Uint8Array([1])); // SIGHASH_ALL
+      entries.push([concat(new Uint8Array([0x02]), acct.pubCompressed), derSig]);
+      signedInputs.push(i);
+    }
+    if (!signedInputs.length) throw new Error('No PSBT inputs belong to this wallet (no P2WPKH input pays ' + acct.address + '). Nothing signed.');
+    return { psbt: b64(serializePsbt(p)), address: acct.address, signedInputs, chainId };
+  }
+  async function finalizePsbt(psbtB64) {
+    const p = parsePsbt(psbtB64);
+    const witnesses = [];
+    for (let i = 0; i < p.tx.inputs.length; i++) {
+      const sigs = psbtMapGet(p.inputs[i], 0x02);
+      const finalWit = psbtMapGet(p.inputs[i], 0x08)[0];
+      if (finalWit) { witnesses.push(finalWit[1]); continue; }
+      if (!sigs.length) throw new Error('PSBT input ' + i + ' has no partial signature — sign it first.');
+      if (sigs.length > 1) throw new Error('PSBT input ' + i + ' has multiple partial signatures — multisig finalisation is not supported.');
+      const [sigKey, sigVal] = sigs[0];
+      const pubkey = sigKey.slice(1);
+      witnesses.push(concat(psbtVarintWrite(2), psbtVarintWrite(sigVal.length), sigVal, psbtVarintWrite(pubkey.length), pubkey));
+    }
+    const txOut = (o) => concat(u64le(o.value), psbtVarintWrite(o.scriptPubKey.length), o.scriptPubKey);
+    const txIns = p.tx.inputs.map((inp) => concat(inp.txid, u32le(inp.vout), new Uint8Array([0]), u32le(inp.sequence)));
+    const txOuts = p.tx.outputs.map(txOut);
+    // txid is the hash of the STRIPPED (non-witness) serialisation.
+    const stripped = concat(u32le(p.tx.version), psbtVarintWrite(p.tx.inputs.length), ...txIns, psbtVarintWrite(p.tx.outputs.length), ...txOuts, u32le(p.tx.locktime));
+    const txid = hex(reverseBytes(await sha256d(stripped)));
+    const tx = concat(u32le(p.tx.version), new Uint8Array([0, 1]), psbtVarintWrite(p.tx.inputs.length), ...txIns, psbtVarintWrite(p.tx.outputs.length), ...txOuts, ...witnesses, u32le(p.tx.locktime));
+    return { tx: hex(tx), txid };
+  }
+  async function pushPsbt(chainId, payload, index, psbtB64, ethersLib) {
+    const c = CHAINS[chainId]; if (!c || c.family !== 'bitcoin') throw new Error('Not a Bitcoin chain: ' + chainId);
+    const signed = await signPsbt(chainId, payload, index, psbtB64, ethersLib);
+    const fin = await finalizePsbt(signed.psbt);
+    const hash = await fetchJson(c.api + '/tx', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: fin.tx });
+    return { hash: String(hash).trim(), txid: fin.txid, address: signed.address, explorerTx: c.explorer + '/tx/' + String(hash).trim() };
+  }
+
   // ---- NEAR NEP-413 ----------------------------------------------------------
   // Payload = Borsh({ tag: u32 2147484061, message: String, nonce: [u8;32],
   // recipient: String, callbackUrl: Option<String> }); sign SHA-256(payload) with ed25519.
@@ -527,5 +975,5 @@
     return to;
   }
 
-  root.ZyncMC = { CHAINS, PATH_TEXT, deriveFamily, deriveAll, balance, send, signMessage, signSuiTransaction, signAptosTransaction, signNep413, signBitcoinMessage, validateRecipient, parseUnits, formatUnits, _test: { base58Encode, base58Decode, base58CheckEncode, base58CheckDecode, bech32Encode, bech32Decode, blake2b, sha3_256, slip10Ed25519, ed25519Key, hex, unhex, concat, suiTxDigest, aptosTxDomainHash, aptosSignRawTx, bip322HashMessage, bip322ToSpendTx, bip322Sighash, bip322SignMessage, nep413Payload, derEncodeSignature, sha256 } };
+  root.ZyncMC = { CHAINS, PATH_TEXT, deriveFamily, deriveAll, balance, send, signMessage, signSuiTransaction, signAptosTransaction, signNep413, signBitcoinMessage, validateRecipient, parseUnits, formatUnits, createPsbt, signPsbt, finalizePsbt, pushPsbt, signTronTransaction, broadcastTronTransaction, triggerTronContract, executeSuiTransaction, submitAptosTransaction, _test: { base58Encode, base58Decode, base58CheckEncode, base58CheckDecode, bech32Encode, bech32Decode, blake2b, sha3_256, slip10Ed25519, ed25519Key, hex, unhex, concat, suiTxDigest, aptosTxDomainHash, aptosSignRawTx, bip322HashMessage, bip322ToSpendTx, bip322Sighash, bip322SignMessage, nep413Payload, derEncodeSignature, sha256, parsePsbt, serializePsbt, psbtSighash, buildSuiTransferPtb, buildAptosTransferRawTx, uleb128, b64, unb64 } };
 })(typeof self !== 'undefined' ? self : globalThis);

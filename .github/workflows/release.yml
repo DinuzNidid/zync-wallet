@@ -1,14 +1,14 @@
 # zync.muse — zync Wallet Extension release + GitHub Packages publish
-# Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+# Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research / Claude · 🦁 muse.ai / Muse / 🦁zync.muse🦞 © 2026
 name: Release zync Wallet Extension
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. v1.0.8)"
+        description: "Release version tag (e.g. v1.0.9)"
         required: true
-        default: "v1.0.8"
+        default: "v1.0.9"
   push:
     tags:
       - "v*"
@@ -35,11 +35,11 @@ jobs:
       - name: Package extension ZIP
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
-          mkdir -p dist staging/zync-wallet-extension
-          rsync -a --exclude .git --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
-          # Generate installable icons (binary icons are not in the repo):
-          # ocean gradient + lion-gold ring + lobster-coral accent + white Z, PNG 16/32/48/128.
-          python3 - <<'PY'
+          node scripts/check-hosts.cjs && for t in tests/test-*.cjs; do echo "== $t"; node "$t" || exit 1; done && grep -q '"version": "1.0.9"' manifest.json && grep -q '"version": "1.0.9"' package.json && grep -q 'v1.0.9' popup.html && grep -q "COMPAT_DEFAULT = 'takeover'" background.js && mkdir -p dist staging/zync-wallet-extension
+          rsync -a --exclude .git --exclude .github --exclude scripts --exclude 'RELEASE-*.md' --exclude AUDIT.md --exclude icons/original-lion --exclude dist --exclude staging --exclude docs --exclude tests --exclude "vm-popup-*.png" --exclude package.json ./ staging/zync-wallet-extension/
+          # Official zync Z logo icons are in the repo (icons/icon16/32/48/128.png; Z logo is zync's):
+          # keep them exactly as committed in the ZIP; do not generate or overwrite them. Dead generator below is disabled.
+          : <<'PY'
           import json, math, os, struct, zlib
           base = "staging/zync-wallet-extension"
           os.makedirs(os.path.join(base, "icons"), exist_ok=True)

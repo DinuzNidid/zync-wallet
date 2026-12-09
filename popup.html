@@ -1,41 +1,90 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="styles.css">
 <title>zync Wallet</title>
 </head>
-<body>
-<header>
-  <h1>zync Wallet</h1>
-  <p>✨ AI Studio UI &mdash; Testnet-first &mdash; v1.0.8 &mdash; mainnet is an explicit opt-in</p>
+<body data-state="locked">
+<!-- Unlocked Top Bar (Screenshot 2 & 3 style: pixel avatar + account selector on left, copy / menu / network on right) -->
+<header id="app-header" hidden>
+  <img class="hdr-brand" src="icons/zync-emblem.png" alt="zync" width="28" height="28" aria-hidden="true">
+  <button type="button" class="acct-pill" id="hdr-acct-btn" title="Switch account">
+    <span class="identicon" id="hdr-identicon" aria-hidden="true"></span>
+    <span class="acct-pill-text">
+      <span class="acct-pill-name" id="hdr-acct-name">Account #0 <span class="chev">▾</span></span>
+      <span class="acct-pill-addr" id="hdr-acct-addr">0x…</span>
+    </span>
+  </button>
+  <div class="hdr-actions">
+    <button type="button" class="icon-btn" id="hdr-copy-btn" title="Copy address" aria-label="Copy address">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+    <div class="menu-wrap">
+      <button type="button" class="icon-btn" id="hdr-menu-btn" title="Wallet menu" aria-label="Wallet menu" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <div class="hdr-dropdown" id="hdr-dropdown" hidden>
+        <button type="button" id="menu-runner"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>Open dApp Runner</button>
+        <button type="button" id="menu-sites"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>DApps connection</button>
+        <button type="button" id="menu-lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Lock wallet</button>
+        <button type="button" id="menu-settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+      </div>
+    </div>
+    <button type="button" class="icon-btn" id="hdr-net-btn" title="Switch network" aria-label="Switch network">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    </button>
+  </div>
 </header>
+
 <main>
-  <p class="warn"><b>Warning:</b> the seed used for the FLOP testnet wallet was pasted in chat once. Do NOT fund mainnet addresses from it with large real value. Use a fresh offline seed for real funds. FLOP work stays TESTNET ONLY.</p>
   <div id="mainnet-warning" class="warn mainnet" hidden><b>MAINNET &mdash; REAL VALUE.</b> You are on a mainnet chain. Signs and sends here spend real funds. Switch back to Sepolia for testnet work.</div>
 
-  <!-- v1.0.0: hero balance card + quick actions + tabs, cherry-picked from zync-wallet demo UX (🔬 zync + 🦞). Real data only. -->
+  <!-- Unlocked Hero Portfolio + 5 Circular Quick Actions (Screenshot 2 & 3 style) -->
   <div class="hero" id="hero" hidden>
-    <span class="net-pill" id="hero-net">TESTNET</span>
     <div class="hero-balance"><span id="hero-balance">—</span> <span class="sym" id="hero-symbol"></span></div>
-    <div class="hero-addr" id="hero-addr">—</div>
+    <div class="hero-sub">
+      <span class="net-pill" id="hero-net">TESTNET</span>
+      <span class="hero-addr" id="hero-addr">—</span>
+    </div>
     <div class="quick">
-      <button id="qa-copy" type="button"><span class="ico">⧉</span>Copy</button>
-      <button id="qa-receive" type="button"><span class="ico">↓</span>Receive</button>
-      <button id="qa-network" type="button"><span class="ico">⇄</span>Network</button>
-      <button id="qa-lock" type="button"><span class="ico">🔒</span>Lock</button>
+      <button id="qa-send" type="button"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>Send</button>
+      <button id="qa-receive" type="button"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>Receive</button>
+      <button id="qa-copy" type="button"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>Copy</button>
+      <button id="qa-network" type="button"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></span>Network</button>
+      <button id="qa-lock" type="button"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Lock</button>
     </div>
     <div id="receive-panel" hidden><div class="addr" id="receive-addr"></div><p class="muted">Send only testnet funds to this address unless you have explicitly opted into mainnet. Verify the full address before sending.</p></div>
   </div>
-  <nav class="tabs" id="tabs">
-    <button type="button" data-tab="wallet" class="active">Wallet</button>
+
+  <!-- Compact Security Notice Banner (Screenshot 3 style) -->
+  <div class="notice-banner" id="seed-banner">
+    <p class="warn"><b>Warning:</b> the seed used for the FLOP testnet wallet was pasted in chat once. Do NOT fund mainnet addresses from it with large real value. Use a fresh offline seed for real funds. FLOP work stays TESTNET ONLY.</p>
+    <button type="button" class="banner-dismiss" id="dismiss-seed-banner" aria-label="Dismiss notice">×</button>
+  </div>
+
+  <!-- zync Underline Navigation Tabs -->
+  <nav class="tabs" id="tabs" hidden>
+    <button type="button" data-tab="wallet" class="active">Crypto</button>
     <button type="button" data-tab="network">Network</button>
-    <button type="button" data-tab="sites">Sites</button>
+    <button type="button" data-tab="sites">DApps</button>
     <button type="button" data-tab="settings">Settings</button>
   </nav>
+
+  <!-- Lock / Import Screen (Screenshot 1 style when locked/unimported) + Wallet Tab -->
   <section id="wallet-section" data-pane="wallet">
-    <h2>Wallet</h2>
+    <!-- Brand Mark + Tagline shown on Lock / Import view -->
+    <div class="lock-hero" id="lock-hero">
+    <!-- Brand lockup (v1.0.9): official zync logo — emblem + wordmark on a white card -->
+    <div class="brand-lockup" aria-hidden="true">
+      <img src="icons/zync-lockup.png" alt="" width="216" height="216">
+    </div>
+      <h2 class="lock-title">Onchain. Any Chain.</h2>
+      <p class="lock-sub">Wallet &middot; Testnet-first &middot; Multichain &middot; v1.0.9</p>
+    </div>
+
     <div id="wallet-status" class="muted">Checking wallet status&hellip;</div>
+
     <div id="import-form">
       <label>Seed phrase (12, 15, 18, 21 or 24 words; typed by you, never stored in plain text)</label>
       <textarea id="seed-input" rows="2" placeholder="word word word &hellip; (12, 15, 18, 21 or 24 words)" autocomplete="off" spellcheck="false"></textarea>
@@ -49,33 +98,72 @@
       <button id="import-btn">Import wallet</button>
       <p class="muted">The seed is encrypted in this browser only (chrome.storage.local) and is never sent anywhere. The extension holds the decrypted seed in memory only while unlocked.</p>
     </div>
+
     <div id="unlock-form" hidden>
-      <label>Password to unlock</label>
-      <input id="unlock-password" type="password" placeholder="Password" autocomplete="off">
-      <button id="unlock-btn">Unlock to sign</button>
+      <div class="pw-field">
+        <input id="unlock-password" type="password" placeholder="Enter your password" autocomplete="off">
+        <button type="button" class="pw-eye" id="unlock-eye" aria-label="Show password" title="Show password">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <div class="unlock-spacer"></div>
+      <button id="unlock-btn">Unlock</button>
     </div>
-    <div class="row">
+
+    <div class="row lock-actions">
       <button id="lock-btn" class="secondary" hidden>Lock</button>
-      <button id="forget-btn" class="danger" hidden>Forget wallet</button>
+      <button id="forget-btn" class="text-link danger" hidden>Forgot password?</button>
     </div>
     <div id="import-message"></div>
   </section>
 
-  <section data-pane="network">
-    <h2>Network &mdash; Sepolia testnet by default</h2>
-    <div class="pills" id="network-pills"></div>
-    <select id="network-select"></select>
-    <div class="token-row"><div class="token-ico" id="token-ico">Ξ</div><div class="grow"><div id="token-name">Native balance</div><div class="muted" id="token-net">—</div></div><div class="amt" id="balance">—</div></div>
-    <p class="muted">Mainnets (Ethereum 1, Base 8453, Arbitrum One 42161, Optimism 10, Polygon 137, BNB 56, Arc 5042, Robinhood 4663) are available as an explicit opt-in only — picking one asks you to confirm, and every mainnet sign / send shows a MAINNET &mdash; REAL VALUE warning in the approval window.</p>
+  <!-- Crypto / Native EVM Token Row + Multichain List (Screenshot 3 style) -->
+  <section class="plain-list" data-pane="wallet" id="mc-section">
+    <div class="token-row primary-asset">
+      <div class="token-ico" id="token-ico">Ξ</div>
+      <div class="grow">
+        <div class="token-sym" id="token-name">Native balance</div>
+        <div class="muted" id="token-net">—</div>
+      </div>
+      <div class="amt" id="balance">—</div>
+    </div>
+
+    <div class="list-header">
+      <h2>Multichain Assets &amp; Send</h2>
+      <span class="muted">v1.0.9</span>
+    </div>
+    <div class="token-row mc-selected-row">
+      <div class="token-ico mc-ico">M</div>
+      <div class="grow">
+        <div id="mc-chain-name">—</div>
+        <div class="muted" id="mc-addr">—</div>
+      </div>
+      <div class="amt" id="mc-balance">—</div>
+    </div>
+
+    <div class="card-panel" id="mc-send-panel">
+      <label>Chain</label>
+      <select id="mc-chain"></select>
+      <label>Send to (recipient address)</label>
+      <input id="mc-to" type="text" placeholder="recipient" autocomplete="off" spellcheck="false">
+      <label>Amount</label>
+      <input id="mc-amount" type="text" placeholder="0.001" autocomplete="off">
+      <button id="mc-send-btn">Send (approval required)</button>
+      <label>Sign message</label>
+      <input id="mc-message" type="text" placeholder="message" autocomplete="off">
+      <button id="mc-sign-btn" class="secondary">Sign (approval required)</button>
+      <div id="mc-note" class="muted"></div>
+    </div>
+
+    <details class="addrs-collapse">
+      <summary>All derived multichain addresses (Solana, BTC, TRON, Sui, Aptos, NEAR, Cosmos, INJ, Substrate)</summary>
+      <div id="mc-addresses" class="muted">Unlock to derive multichain addresses.</div>
+      <p class="muted">Derived from your seed. Mainnet sends/signs always show a REAL VALUE approval. Substrate: address/balance/sign; Sui/Aptos: address/balance/sign only for now.</p>
+    </details>
+    <div id="connected-address" class="muted">Connected EVM address: &mdash;</div>
   </section>
 
-  <section id="custom-section" data-pane="network" hidden>
-    <h2>Custom networks</h2>
-    <div id="custom-list"></div>
-    <p class="muted">Added by a connected site and approved by you. A custom network is always treated as <b>real value</b>: this wallet cannot know whether it is a testnet. A site can never change the RPC of a saved network &mdash; remove it here first. The RPC must allow browser (CORS) requests, otherwise adding fails and nothing is saved.</p>
-    <div id="custom-note" class="muted"></div>
-  </section>
-
+  <!-- Accounts Section (Wallet tab) -->
   <section id="accounts-section" data-pane="wallet" hidden>
     <h2>Account</h2>
     <div id="account-cards"></div>
@@ -89,48 +177,46 @@
     <div id="account-note" class="muted"></div>
   </section>
 
+  <!-- Network Tab -->
+  <section data-pane="network">
+    <h2>Network &mdash; Sepolia testnet by default</h2>
+    <div class="pills" id="network-pills"></div>
+    <select id="network-select"></select>
+    <p class="muted">Mainnets (Ethereum 1, Base 8453, Arbitrum One 42161, Optimism 10, Polygon 137, BNB 56, Arc 5042, Robinhood 4663) are available as an explicit opt-in only — picking one asks you to confirm, and every mainnet sign / send shows a MAINNET &mdash; REAL VALUE warning in the approval window.</p>
+  </section>
+
+  <section id="custom-section" data-pane="network" hidden>
+    <h2>Custom networks</h2>
+    <div id="custom-list"></div>
+    <p class="muted">Added by a connected site and approved by you. A custom network is always treated as <b>real value</b>: this wallet cannot know whether it is a testnet. A site can never change the RPC of a saved network &mdash; remove it here first. The RPC must allow browser (CORS) requests, otherwise adding fails and nothing is saved.</p>
+    <div id="custom-note" class="muted"></div>
+  </section>
+
+  <!-- Settings Tab -->
   <section data-pane="settings">
     <h2>Identity switch — dApp detection</h2>
     <select id="compat-select">
       <option value="coexist">zync Wallet native &mdash; own identity only, window.ethereum only if free</option>
-      <option value="takeover">OKX compat (default) &mdash; detect as OKX: window.ethereum + okxwallet + isMetaMask</option>
+      <option value="takeover" selected>zync compat (default) &mdash; broad dApp detection: window.ethereum + okxwallet + isMetaMask</option>
       <option value="eip6963">EIP-6963 only &mdash; never touch window.ethereum</option>
     </select>
-    <h3>Per-site override: OKX compat sites</h3>
-    <div class="muted">Force OKX detection on these sites even if global identity is zync-native.</div>
+    <h3>Per-site override: zync compat sites</h3>
+    <div class="muted">Force broad compat detection on these sites even if global identity is zync-native.</div>
     <div id="compat-sites"></div>
     <input id="compat-site-input" type="text" placeholder="https://app.example.com" autocomplete="off">
-    <button id="compat-site-add" type="button">Add OKX site</button>
+    <button id="compat-site-add" type="button">Add compat site</button>
     <h3>Per-site override: zync-native sites</h3>
-    <div class="muted">Force zync Wallet native identity on these sites even though OKX is the default.</div>
+    <div class="muted">Force zync Wallet native identity on these sites even though zync compat is the global setting.</div>
     <div id="native-sites"></div>
     <input id="native-site-input" type="text" placeholder="https://app.example.com" autocomplete="off">
     <button id="native-site-add" type="button">Add native site</button>
     <label><input type="checkbox" id="autodetect-toggle" checked> Native-origin auto-detect (default on)</label>
     <p class="muted">Remembers each site's approved chain + account. On connect, a remembered <b>testnet</b> is restored automatically; a remembered or site-requested <b>mainnet/custom</b> chain is only suggested inside the approval window — never switched silently. Turning this off forgets all site memory.</p>
-    <p class="muted">zync-native reports only the zync identity (<code>isZyncWallet</code>, EIP-6963 <code>zync Wallet</code>); modern dApps (wagmi, RainbowKit) list it by name. OKX/MetaMask compat makes OKX- or MetaMask-only dApps work, but overrides other installed wallets and reports <code>isMetaMask</code> / <code>isOkxWallet: true</code>, identity switch is global + per-site override; zync identity (isZyncWallet/EIP-6963) is always kept.</p>
+    <p class="muted">zync-native reports only the zync identity (<code>isZyncWallet</code>, EIP-6963 <code>zync Wallet</code>); modern dApps (wagmi, RainbowKit) list it by name. zync compat makes MetaMask-only dApps work, but overrides other installed wallets and reports <code>isMetaMask</code> / <code>isOkxWallet: true</code>, identity switch is global + per-site override; zync identity (isZyncWallet/EIP-6963) is always kept.</p>
     <div id="compat-note" class="muted"></div>
   </section>
 
-  <section data-pane="wallet">
-    <h2>Multichain (v1.0.8)</h2>
-    <p class="muted">Derived from your seed: Solana, Bitcoin (BIP-84), TRON, Sui, Aptos, NEAR, Cosmos + Injective native INJ (Keplr-compatible), Substrate sr25519 (polkadot.js-compatible, SS58 networks) + all EVM networks incl. Injective EVM. Unlock to see addresses. Mainnet sends/signs always show a REAL VALUE approval. Substrate: address/balance/sign (extrinsic signing via dApps); native send not yet. Sui/Aptos: address/balance/sign only for now.</p>
-    <div id="mc-addresses" class="muted">Unlock to derive multichain addresses.</div>
-    <label>Chain</label>
-    <select id="mc-chain"></select>
-    <div class="token-row"><div class="grow"><div id="mc-chain-name">—</div><div class="muted" id="mc-addr">—</div></div><div class="amt" id="mc-balance">—</div></div>
-    <label>Send to (recipient address)</label>
-    <input id="mc-to" type="text" placeholder="recipient" autocomplete="off" spellcheck="false">
-    <label>Amount</label>
-    <input id="mc-amount" type="text" placeholder="0.001" autocomplete="off">
-    <button id="mc-send-btn">Send (approval required)</button>
-    <label>Sign message</label>
-    <input id="mc-message" type="text" placeholder="message" autocomplete="off">
-    <button id="mc-sign-btn" class="secondary">Sign (approval required)</button>
-    <div id="mc-note" class="muted"></div>
-    <div id="connected-address" class="muted">Connected EVM address: &mdash;</div>
-  </section>
-
+  <!-- Sites / DApps Tab -->
   <section data-pane="sites">
     <h2>Connected sites</h2>
     <div id="sites-list" class="muted">No sites connected.</div>
@@ -142,7 +228,8 @@
     <div id="bridge-log" class="log">No requests yet.</div>
     <p class="muted">Every connect / sign / send from a dApp asks you first in an approval window. Nothing is auto-approved.</p>
   </section>
-  <p class="credit">zync Wallet v1.0.8 &mdash; built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞</p>
+
+  <p class="credit">zync Wallet <span id="app-version">v1.0.9</span> &mdash; built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞</p>
 </main>
 <script src="popup.js"></script>
 </body>

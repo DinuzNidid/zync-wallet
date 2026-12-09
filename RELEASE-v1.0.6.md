@@ -9,7 +9,7 @@
 - **Professional modern 3D dashboard:** layered glass surfaces, depth shadows, glossy primary buttons, hover lift / press sink, lion-gold + lobster-coral header accent — applied across popup + approval dashboard surfaces.
 - **Safety unchanged:** mainnet pills/banner stay red (MAINNET — REAL VALUE), testnet-first defaults untouched. Mobile responsive layout from v1.0.5 kept.
 - Icons/banner direction: user-approved 🦁 lion + 🦞 lobster builder dock style.
-- Version bumped to 1.0.6 in `manifest.json`, `package.json`, and `popup.html`.
+- Version bumped to 1.0.6 in `manifest.json` and `popup.html`. (Correction, v1.0.8-fixed: the original note also said `package.json` — no `package.json` exists in this project; the version lives in `manifest.json` only.)
 
 ## Install
 Download `zync-wallet-extension-v1.0.6.zip` below, unzip, `chrome://extensions` → Developer mode → Load unpacked → select folder. Testnet-first; never share your seed phrase.

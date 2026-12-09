@@ -1,4 +1,4 @@
-// Content script (ISOLATED world) — the dApp bridge, zync Wallet v1.0.3.
+// Content script (ISOLATED world) — the dApp bridge, zync Wallet v1.0.9.
 // Forwards window.postMessage requests from inject.js (MAIN world, registered
 // in manifest.json) to background.js via chrome.runtime messaging, and returns
 // the response. It never sees a seed or private key and never approves anything.
@@ -67,10 +67,10 @@
       lastAccounts = key;
     }
   }
-  // Compatibility mode (coexist = zync-native / takeover = OKX+MetaMask compat / eip6963) chosen in the popup; inject.js applies it.
+  // Compatibility mode (coexist = zync-native / takeover = zync compat / eip6963) chosen in the popup; inject.js applies it.
   function pushMode(mode) { window.postMessage({ channel: 'DWIF_WALLET_CONFIG', mode }, TARGET); }
-  // v1.0.3 identity switch: OKX compat (takeover) by default. Compat-list sites force takeover;
-  // native-list sites force zync-native (coexist); everywhere else saved mode (default takeover).
+  // v1.0.9 identity default: takeover (zync compat, zync approved). Native-list sites force coexist;
+  // compat-list sites force takeover; everywhere else saved mode (default takeover).
   function loadMode() {
     try {
       chrome.storage.local.get(['dwif_compat_mode', 'dwif_compat_sites', 'dwif_native_sites'], (r) => {

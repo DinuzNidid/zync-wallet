@@ -3,12 +3,12 @@
 Team v1.0.2 merged additively onto v1.0.0. Nothing removed or blocked.
 
 ## Identity switch
-- **OKX compat (default):** dApps detect the wallet as OKX (`isOkxWallet`/`isOKExWallet`/`isMetaMask`, `window.okxwallet` alias; real OKX never overwritten).
+- **zync compat (default):** dApps detect the wallet as OKX (`isOkxWallet`/`isOKExWallet`/`isMetaMask`, `window.okxwallet` alias; real OKX never overwritten).
 - **zync Wallet native:** own identity only (`isZyncWallet`, EIP-6963 `zync Wallet`).
-- Global switch in popup/settings + per-site overrides both ways (force-OKX list, force-native list). Reload dApp tabs after changing.
+- Global switch in popup/settings + per-site overrides both ways (force-compat list, force-native list). Reload dApp tabs after changing.
 
 ## Merged from team v1.0.2
-Non-EVM bridge (Sui/Aptos/TRON/NEAR/Bitcoin), wallet-standard Solana/Sui/Aptos, EIP-1193 disconnect, OKX sub-provider shapes, TRON tronWeb, BTC getBalance + BIP-322, NEAR NEP-413, Sui/Aptos tx signing (sign only, no broadcast), extra testnets, unlock-on-demand.
+Non-EVM bridge (Sui/Aptos/TRON/NEAR/Bitcoin), wallet-standard Solana/Sui/Aptos, EIP-1193 disconnect, compat sub-provider shapes, TRON tronWeb, BTC getBalance + BIP-322, NEAR NEP-413, Sui/Aptos tx signing (sign only, no broadcast), extra testnets, unlock-on-demand.
 
 ## Fixes
 - Iframes: `all_frames` on both inject + content bridge.

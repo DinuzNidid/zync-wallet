@@ -49,7 +49,7 @@ function boot(shared) {
   };
   const ctx = vm.createContext({ chrome, console, crypto: webcrypto, TextEncoder, TextDecoder, atob, btoa, URL, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, DataView, Uint16Array, Uint32Array, Int32Array, BigUint64Array, Date });
   ctx.self = ctx; const mcSrc = fs.readFileSync(path.join(root, 'multichain.js'), 'utf8');
-  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : ethersSrc, ctx);
+  ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : String(f).includes('ton.js') ? fs.readFileSync(path.join(root, 'ton.js'), 'utf8') : ethersSrc, ctx);
   vm.runInContext(bgSrc, ctx);
   ctx.providerFor = () => ({ send: async (m, p) => { ctl.rpcCalls.push([m, p]); if (ctl.delay) await new Promise((r) => setTimeout(r, ctl.delay)); if (m in ctl.rpc) return ctl.rpc[m]; throw new Error('no fake rpc for ' + m); } });
   ctx.ethers.HDNodeWallet.prototype.sendTransaction = async function (tx) { ctl.sent = tx; return { hash: '0x' + 'ab'.repeat(32) }; };
@@ -87,7 +87,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   await t('importing a second wallet over the first is refused', async () => expectErr(await w.call('import_wallet', { seed: MNEMONIC, password: 'another pass' }), -32602));
   await t('wallet survives a service-worker restart (session key re-hydrates)', async () => {
     w = boot(shared);
-    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.4' && st.autodetect === true);
+    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.9' && st.autodetect === true);
   });
   await t('lock clears the session key; stored address stays visible when locked', async () => {
     await w.call('lock_wallet');
@@ -401,7 +401,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
   await t('get_networks is the single source of truth and matches the chain tables', async () => {
     const r = await w.call('get_networks'); assert.ok(r.ok);
     const ids = r.networks.map((n) => n.chainId).sort((a, b) => a - b);
-    same(ids, [1, 10, 56, 97, 100, 137, 300, 324, 4663, 5000, 5003, 5042, 8453, 10143, 10200, 1439, 1776, 42161, 42220, 43113, 43114, 46630, 59141, 59144, 80002, 84532, 421614, 534351, 534352, 560048, 5042002, 11155111, 11155420].sort((a, b) => a - b));
+    same(ids, [1, 10, 56, 97, 100, 137, 300, 324, 4663, 5000, 5003, 5042, 8453, 10143, 10200, 1439, 1776, 2910, 42161, 42220, 43113, 43114, 4441, 46630, 59141, 59144, 6343, 80002, 84532, 91342, 421614, 534351, 534352, 560048, 5042002, 11155111, 11155420].sort((a, b) => a - b));
     assert.ok(r.networks.filter((n) => n.isMainnet).length === 16 && r.networks.find((n) => n.chainId === 5042).symbol === 'USDC');
   });
   await t('popup runner.js chain lists have not drifted from background.js', async () => {
@@ -412,7 +412,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     same(rt.slice().sort((a, b) => a - b), r.networks.filter((n) => !n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
     same(rm.slice().sort((a, b) => a - b), r.networks.filter((n) => n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
   });
-  await t('compat mode: default takeover (OKX compat, v1.0.3 identity switch); set/get; invalid rejected; only the wallet UI may set it', async () => {
+  await t('compat mode: default takeover (v1.0.9, zync approved); set/get; invalid rejected; only the wallet UI may set it', async () => {
     assert.strictEqual((await w.call('get_status')).compatMode, 'takeover');
     assert.ok((await w.call('set_compat', { mode: 'eip6963' })).ok);
     assert.strictEqual((await w.call('get_compat')).mode, 'eip6963');
@@ -554,7 +554,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     assert.strictEqual((await w.dapp('eth_chainId', [], DAPP)).result, '0x1b58');
     const st = await w.call('get_status'); assert.ok(st.chainId === 7000 && st.isMainnet && st.chainName === 'Example Chain');
     const nets = (await w.call('get_networks')).networks; const c = nets.find((n) => n.chainId === 7000); assert.ok(c && c.isCustom && c.isMainnet);
-    assert.strictEqual(nets.filter((n) => !n.isCustom).length, 33);
+    assert.strictEqual(nets.filter((n) => !n.isCustom).length, 37); // 33 built-in + 4 added in v1.0.8-fixed (GIWA 91342, LitVM 4441, Morph Hoodi 2910, MegaETH 6343)
   });
   await t('custom chain is used for RPC calls and the send approval carries the real-value warning', async () => {
     w.ctl.rpcCalls = []; w.ctl.rpc.eth_blockNumber = '0x99'; fakeFee(w.ctl); w.ctl.sent = null;
@@ -667,7 +667,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     w2.ctx.fetch = reply('{}', false, 503); await assert.rejects(() => w2.ctx.probeChainId('https://x.example/'), /HTTP 503/);
   });
 
-  // ---- v1.0.1: unlock-on-demand (OKX-style) --------------------------------------------------------
+  // ---- v1.0.1: unlock-on-demand (zync-style) --------------------------------------------------------
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
   const mkSender = (origin) => ({ id: 'testid', url: origin + '/page', origin, tab: { id: 9, windowId: 1, url: origin + '/page' } });
   await t('v1.0.1 unlock-on-demand: connect while locked opens the wallet popup, continues after unlock, then asks to connect', async () => {

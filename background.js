@@ -1,4 +1,4 @@
-// Background service worker — zync Wallet v1.0.4.
+// Background service worker — zync Wallet v1.0.9.
 // Testnet-first: the default network is Sepolia (11155111). Mainnet is an
 // explicit opt-in, and every mainnet switch / sign / send shows a prominent
 // "MAINNET — REAL VALUE" warning in the approval window and requires an
@@ -21,8 +21,9 @@ importScripts('./vendor/ethers.umd.min.js');
 importScripts('./multichain.js');
 importScripts('./cosmos.js');
 importScripts('./substrate.js');
+importScripts('./ton.js'); // v1.0.9: TON wallet v4r2 (cell/BoC, no new dependencies)
 
-const VERSION = '1.0.4';
+const VERSION = '1.0.9';
 const EXPECTED_EVM = '0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1';
 const KDF_ITER_NEW = 600000;
 const KDF_ITER_LEGACY = 210000;
@@ -31,9 +32,9 @@ const MAX_PENDING = 5;
 const APPROVAL_TTL_MS = 5 * 60 * 1000;
 const RPC_TIMEOUT_MS = 20000;
 const COMPAT_MODES = ['takeover', 'coexist', 'eip6963'];
-const COMPAT_DEFAULT = 'takeover'; // v1.0.3 identity switch: OKX compat default (zync choice); zync-native optional global/per-site
+const COMPAT_DEFAULT = 'takeover'; // takeover default (zync approved), coexist opt-in
 const NATIVE_SITES_KEY = 'dwif_native_sites'; // origins forced zync-native (coexist) regardless of global mode
-const COMPAT_SITES_KEY = 'dwif_compat_sites'; // origins where OKX/MetaMask compat (takeover) is applied
+const COMPAT_SITES_KEY = 'dwif_compat_sites'; // origins where zync compat (takeover) is applied (key name kept: stored user data)
 const MAX_COMPAT_SITES = 50;
 const CUSTOM_KEY = 'dwif_custom_networks';
 const MAX_CUSTOM = 10;
@@ -56,7 +57,14 @@ const TESTNETS = {
   43113: { name: 'Avalanche Fuji', rpc: 'https://api.avax-test.network/ext/bc/C/rpc', symbol: 'AVAX', explorer: 'https://testnet.snowtrace.io' },
   10143: { name: 'Monad Testnet', rpc: 'https://testnet-rpc.monad.xyz', symbol: 'MON', explorer: 'https://testnet.monadexplorer.com' },
   10200: { name: 'Gnosis Chiado', rpc: 'https://rpc.chiadochain.net', symbol: 'xDAI', explorer: 'https://gnosis-chiado.blockscout.com' },
-  1439: { name: 'Injective EVM Testnet', rpc: 'https://k8s.testnet.json-rpc.injective.network', symbol: 'INJ', explorer: 'https://testnet.blockscout.injective.network' }
+  1439: { name: 'Injective EVM Testnet', rpc: 'https://k8s.testnet.json-rpc.injective.network', symbol: 'INJ', explorer: 'https://testnet.blockscout.injective.network' },
+  // v1.0.8-fixed (additive): GIWA Sepolia, LitVM LiteForge, Morph Hoodi, MegaETH Testnet v2.
+  // Chain IDs + RPCs verified live via eth_chainId on 2026-12-09 (GIWA 91342, LitVM 4441, Morph Hoodi 2910,
+  // MegaETH 6343 — note: MegaETH docs still list v1 chain 6342, but both public RPCs report 6343, i.e. testnet v2).
+  91342: { name: 'GIWA Sepolia', rpc: 'https://sepolia-rpc.giwa.io', symbol: 'ETH', explorer: 'https://sepolia-explorer.giwa.io' },
+  4441: { name: 'LitVM LiteForge', rpc: 'https://rpc.testnet.liteforge.zeeve.net/', symbol: 'zkLTC', explorer: 'https://explorer.testnet.liteforge.zeeve.net' },
+  2910: { name: 'Morph Hoodi', rpc: 'https://rpc-hoodi-bgw.morph.network', symbol: 'ETH', explorer: 'https://explorer-hoodi.morph.network' },
+  6343: { name: 'MegaETH Testnet', rpc: 'https://carrot.megaeth.com/rpc', symbol: 'ETH', explorer: 'https://megaeth-testnet-v2.blockscout.com' }
 };
 const MAINNETS = {
   1: { name: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', symbol: 'ETH', explorer: 'https://etherscan.io', isMainnet: true },
@@ -360,7 +368,7 @@ if (chrome.windows && chrome.windows.onRemoved) {
   });
 }
 
-// ---- v1.0.1: unlock-on-demand (OKX-style) ------------------------------------
+// ---- v1.0.1: unlock-on-demand (zync-style) ------------------------------------
 // A dApp connect / sign / send while the wallet is LOCKED used to fail with a bare 4100 and no UI. Now the wallet's
 // own popup opens in a small window so the user can unlock, and the request continues once unlocked.
 // Safety: only wallet UI is shown (the password is typed in our own page, never in the dApp); one window at a time;
@@ -368,14 +376,14 @@ if (chrome.windows && chrome.windows.onRemoved) {
 const UNLOCK_WAIT_MS = 120000;
 const UNLOCK_COOLDOWN_MS = 30000;
 const unlockPrompt = { promise: null, windowId: null, closed: false, cooldown: new Map() };
-const UNLOCK_CONNECT_METHODS = new Set(['eth_requestAccounts', 'wallet_requestPermissions', 'solana:connect', 'keplr:enable', 'keplr:experimentalSuggestChain', 'substrate:enable']);
+const UNLOCK_CONNECT_METHODS = new Set(['eth_requestAccounts', 'wallet_requestPermissions', 'solana:connect', 'ton:connect', 'keplr:enable', 'keplr:experimentalSuggestChain', 'substrate:enable']);
 const UNLOCK_ACTION_METHODS = new Set(['personal_sign', 'eth_sign', 'eth_signTypedData', 'eth_signTypedData_v3', 'eth_signTypedData_v4',
   'eth_sendTransaction', 'eth_signTransaction', 'eth_sendRawTransaction', 'wallet_switchEthereumChain', 'wallet_addEthereumChain',
-  'solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction', 'keplr:signAmino', 'keplr:signDirect', 'keplr:signArbitrary', 'keplr:sendTx', 'substrate:signRaw', 'substrate:signPayload']);
+  'solana:signMessage', 'solana:signTransaction', 'solana:signAndSendTransaction', 'ton:signData', 'ton:sendTransaction', 'keplr:signAmino', 'keplr:signDirect', 'keplr:signArbitrary', 'keplr:sendTx', 'substrate:signRaw', 'substrate:signPayload']);
 function needsUnlockPrompt(origin, method) {
   if (UNLOCK_CONNECT_METHODS.has(method)) return 'connect';
   if (/^mc:[a-z]+:connect$/.test(method)) return 'connect';
-  if (UNLOCK_ACTION_METHODS.has(method) || /^mc:[a-z]+:(signMessage|signTransaction|sendNative|switchNetwork)$/.test(method)) return 'action';
+  if (UNLOCK_ACTION_METHODS.has(method) || /^mc:[a-z]+:(signMessage|signTransaction|sendNative|switchNetwork|signPsbt|pushPsbt|contractCall|contractCallRead|broadcastTransaction|executeTransaction|submitTransaction)$/.test(method)) return 'action';
   return null;
 }
 async function ensureUnlockedForRequest(origin, method) {
@@ -627,17 +635,25 @@ function parseAddChain(p) {
   if (Array.isArray(p.blockExplorerUrls)) for (const u of p.blockExplorerUrls.slice(0, 3)) { try { explorer = checkUrl(u, 'blockExplorerUrls', false).url; break; } catch (e) {} }
   return { id, hex, name, curName, symbol, rpc: rpc.url, local: rpc.local, explorer };
 }
+// v1.0.9: probe failures are typed so the user sees WHY the check failed:
+// 'unreachable' (fetch threw — DNS, network, timeout), 'http' (reachable, HTTP
+// error status), 'badreply' (reachable, not a JSON-RPC eth_chainId reply).
+// The wrong-chainId case is already a separate message in addCustomNetwork.
 async function probeChainId(rpc) { // POST eth_chainId; no redirects, no cookies, small bounded reply
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), PROBE_TIMEOUT_MS);
+  let res;
   try {
-    const res = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }), redirect: 'error', credentials: 'omit', cache: 'no-store', signal: ac.signal });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    if (text.length > 4096) throw new Error('reply too large');
-    const j = JSON.parse(text);
-    if (!j || typeof j.result !== 'string' || !/^0x[0-9a-fA-F]+$/.test(j.result)) throw new Error('not a JSON-RPC eth_chainId reply');
-    return parseInt(j.result, 16);
+    res = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }), redirect: 'error', credentials: 'omit', cache: 'no-store', signal: ac.signal });
+  } catch (e) {
+    const err = new Error('RPC unreachable: ' + String((e && e.name) || 'fetch failed') + ' (' + String((e && e.message) || e).slice(0, 80) + ')');
+    err.kind = 'unreachable'; throw err;
   } finally { clearTimeout(timer); }
+  if (!res.ok) { const err = new Error('HTTP ' + res.status); err.kind = 'http'; err.status = res.status; throw err; }
+  const text = await res.text();
+  if (text.length > 4096) { const err = new Error('reply too large'); err.kind = 'badreply'; throw err; }
+  let j; try { j = JSON.parse(text); } catch (e) { const err = new Error('not a JSON-RPC eth_chainId reply'); err.kind = 'badreply'; throw err; }
+  if (!j || typeof j.result !== 'string' || !/^0x[0-9a-fA-F]+$/.test(j.result)) { const err = new Error('not a JSON-RPC eth_chainId reply'); err.kind = 'badreply'; throw err; }
+  return parseInt(j.result, 16);
 }
 async function addCustomNetwork(origin, params, chainId) {
   const spec = parseAddChain(params[0]);
@@ -654,7 +670,13 @@ async function addCustomNetwork(origin, params, chainId) {
   stillActive(w);
   let reported;
   try { reported = await probeChainId(spec.rpc); }
-  catch (e) { await logBridge(origin, 'wallet_addEthereumChain', 'approved, RPC check failed'); throw E.internal('Could not verify the RPC (' + String((e && e.message) || e).slice(0, 100) + '). The network was not added.'); }
+  catch (e) {
+    await logBridge(origin, 'wallet_addEthereumChain', 'approved, RPC check failed: ' + ((e && e.kind) || 'unknown'));
+    // v1.0.9: tell the user WHICH failure happened — unreachable vs reachable-but-wrong.
+    if (e && e.kind === 'unreachable') throw E.internal('The RPC at ' + spec.rpc + ' could not be reached from this browser (network error or timeout — check the URL and your connection). The network was not added.');
+    if (e && e.kind === 'http') throw E.internal('The RPC is reachable, but it answered HTTP ' + (e.status || '?') + ' instead of an Ethereum JSON-RPC chain ID — it may not be an Ethereum RPC endpoint. The network was not added.');
+    throw E.internal('The RPC is reachable, but it did not return a valid eth_chainId reply — it may not be an Ethereum JSON-RPC endpoint. The network was not added.');
+  }
   if (reported !== spec.id) { await logBridge(origin, 'wallet_addEthereumChain', 'approved, RPC reports chain ' + reported); throw E.invalid('The RPC reports chain ID ' + reported + ', not ' + spec.id + '. The network was not added.'); }
   await touch();
   CUSTOM[spec.id] = { name: spec.name, rpc: spec.rpc, symbol: spec.symbol, currencyName: spec.curName, explorer: spec.explorer, added: new Date().toISOString(), origin };
@@ -756,10 +778,18 @@ async function handleSolana(origin, method, params) {
   await idleCheck();
   if (method === 'solana:connect') {
     const acct = await solanaAccount();
-    if (!(await hasPerm(origin))) {
-      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: cluster, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail: 'This site wants to connect your Solana address (' + acct.address + ') on ' + chain.name + (chain.mainnet ? ' — MAINNET, REAL VALUE.' : ' (testnet).') });
+    // v1.0.9: Solana needs its OWN per-origin approval — an EVM permission no
+    // longer silently covers it (detection finding #1). The grant is recorded
+    // in dwif_mc_origin under 'solana' (same store as the other families); a
+    // cluster change re-prompts, like any network switch. EVM permission is
+    // still granted alongside (pre-existing behaviour) so later eth_* calls work.
+    const solRec = ((await mcState())[origin] || {}).solana || null;
+    const hasEvmPerm = await hasPerm(origin);
+    if (!solRec || solRec.chainId !== cluster) {
+      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: cluster, chainName: chain.name, isMainnet: chain.mainnet, address: acct.address, detail: 'This site wants to connect your Solana address (' + acct.address + ') on ' + chain.name + (chain.mainnet ? ' — MAINNET, REAL VALUE.' : ' (testnet).') + (solRec ? ' (switching Solana cluster from ' + solRec.chainId + ' to ' + cluster + ')' : hasEvmPerm ? ' Note: this site already has EVM permission — Solana needs its own approval (once per site).' : '') });
       await logBridge(origin, method, approved ? 'approved' : 'rejected');
       if (!approved) throw E.rejected('User rejected the Solana connection.');
+      await mcPut(origin, 'solana', { granted: new Date().toISOString(), chainId: cluster });
       await grantPerm(origin, acct.address);
     }
     await touch();
@@ -801,14 +831,152 @@ async function handleSolana(origin, method, params) {
   throw E.unsupported('Unsupported Solana method: ' + method);
 }
 
+// ---- v1.0.9: TON (TON Connect) ------------------------------------------------
+// Wallet v4r2 (see ton.js). Per-origin grant in dwif_mc_origin under 'ton' (same
+// store as the other families). Connect, signData and sendTransaction are each
+// approval-gated; balance is grant-gated and read-only. Default network is TON
+// testnet. TON Connect sendTransaction takes nanotons amounts and a validUntil
+// (unix seconds, within the next hour); the wallet fetches the seqno, builds
+// the signed v4r2 external message and broadcasts the BoC via toncenter.
+// Kept out of MC_FAMILIES/handleFamily: TON Connect has its own method
+// namespace (ton:*), but the chains are listed in the popup like the rest.
+const TON_CHAINS = {
+  'ton-testnet': { family: 'ton', name: 'TON Testnet', symbol: 'TON', decimals: 9, mainnet: false, rpc: 'https://testnet.toncenter.com/api/v2/jsonRPC', explorer: 'https://testnet.tonviewer.com', send: true, sign: true },
+  'ton-mainnet': { family: 'ton', name: 'TON', symbol: 'TON', decimals: 9, mainnet: true, rpc: 'https://toncenter.com/api/v2/jsonRPC', explorer: 'https://tonviewer.com', send: true, sign: true }
+};
+const TON_DEFAULT_CHAIN = 'ton-testnet';
+async function tonGrant(origin) { return ((await mcState())[origin] || {}).ton || null; }
+async function tonTransfer(chainId, payload, index, messages, validUntil) {
+  const network = chainId === 'ton-mainnet' ? 'mainnet' : 'testnet';
+  const acct = await ZyncTon.tonDerive(payload, index, ethers);
+  const address = network === 'mainnet' ? acct.mainnetAddress : acct.address;
+  let seqno;
+  try { seqno = await ZyncTon.tonSeqno(network, address); }
+  catch (e) {
+    const info = await ZyncTon.tonBalance(network, address).catch(() => null);
+    if (info && info.state === 'uninitialized') seqno = 0; // first transfer deploys the wallet contract
+    else throw e;
+  }
+  const parseCell = (s) => {
+    if (!s) return null;
+    try { return ZyncTon.TonCell.fromBoc(ZyncTon._test.b64dec(String(s)))[0]; } catch (e) { return null; }
+  };
+  const built = await ZyncTon.tonBuildTransfer({
+    publicKey: acct.pub, sign: acct.sign, seqno, expireAt: validUntil, wc: 0,
+    messages: messages.map((m) => {
+      const payloadCell = parseCell(m.payload);
+      return { to: m.to, amount: BigInt(m.amount), payload: payloadCell || (typeof m.payload === 'string' && m.payload ? m.payload : null), stateInitCell: parseCell(m.stateInit), sendMode: m.sendMode };
+    })
+  });
+  const bocB64 = b64u8(await built.message.toBoc(false));
+  const hash = await ZyncTon.tonSendBoc(network, bocB64);
+  const explorer = network === 'mainnet' ? 'https://tonviewer.com/transaction/' : 'https://testnet.tonviewer.com/transaction/';
+  return { hash, boc: bocB64, address, explorerTx: explorer + String(hash) };
+}
+async function handleTon(origin, method, params) {
+  const p = (Array.isArray(params) ? params[0] : params) || {};
+  if (!origin || origin === 'unknown') throw E.unauthorized();
+  await idleCheck();
+  const resolveNetwork = (name) => {
+    const n = String(name || '').trim().toLowerCase().replace(/^ton:/, '');
+    if (!n || n === 'testnet') return 'ton-testnet';
+    if (n === 'mainnet') return 'ton-mainnet';
+    return null;
+  };
+  if (method === 'ton:connect') {
+    const id = resolveNetwork(p.network);
+    if (!id) throw E.invalid('Unknown TON network: ' + String(p.network || '').slice(0, 40));
+    const chain = TON_CHAINS[id];
+    const payload = await loadPayload();
+    const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+    const acct = await ZyncTon.tonDerive(payload, dwif_account_index || 0, ethers);
+    const address = id === 'ton-mainnet' ? acct.mainnetAddress : acct.address;
+    const rec = await tonGrant(origin);
+    if (!rec || rec.chainId !== id) {
+      const approved = await requestApproval({ kind: 'connect', mc: true, origin, method, chainId: id, chainName: chain.name, isMainnet: chain.mainnet, address, detail: 'This site wants to connect your TON address (' + address + ') on ' + chain.name + (chain.mainnet ? ' — MAINNET, REAL VALUE.' : ' (testnet).') + ' It stays connected until you revoke it in the popup.' });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the TON connection.');
+      await touch();
+    }
+    await mcPut(origin, 'ton', { granted: (rec && rec.granted) || new Date().toISOString(), chainId: id });
+    return { address, publicKey: b64u8(acct.pub), network: id.slice(4), chainId: id, mainnetAddress: acct.mainnetAddress, testnetAddress: acct.address, raw: acct.raw, mainnet: chain.mainnet };
+  }
+  if (method === 'ton:disconnect') { await mcPut(origin, 'ton', null); return {}; }
+  if (method === 'ton:accounts') {
+    const rec0 = await tonGrant(origin);
+    if (!rec0) return [];
+    const chain0 = TON_CHAINS[rec0.chainId] || TON_CHAINS[TON_DEFAULT_CHAIN];
+    const payload0 = await loadPayload();
+    const { dwif_account_index: idx0 } = await LOCAL.get('dwif_account_index');
+    const acct0 = await ZyncTon.tonDerive(payload0, idx0 || 0, ethers);
+    const address0 = chain0.mainnet ? acct0.mainnetAddress : acct0.address;
+    return [{ address: address0, publicKey: b64u8(acct0.pub), network: rec0.chainId.slice(4), chainId: rec0.chainId, mainnet: chain0.mainnet }];
+  }
+  if (method === 'ton:network') {
+    const rec0 = await tonGrant(origin);
+    if (!rec0) throw E.unauthorized('Not connected to TON. Call ton.connect() first.');
+    const chain0 = TON_CHAINS[rec0.chainId] || TON_CHAINS[TON_DEFAULT_CHAIN];
+    return { network: rec0.chainId.slice(4), chainId: rec0.chainId, name: chain0.name, mainnet: chain0.mainnet };
+  }
+  const rec = await tonGrant(origin);
+  if (!rec) throw E.unauthorized('Not connected to TON. Call ton.connect() first.');
+  const chain = TON_CHAINS[rec.chainId] || TON_CHAINS[TON_DEFAULT_CHAIN];
+  const network = chain.mainnet ? 'mainnet' : 'testnet';
+  const payload = await loadPayload();
+  const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+  const index = dwif_account_index || 0;
+  const acct = await ZyncTon.tonDerive(payload, index, ethers);
+  const address = chain.mainnet ? acct.mainnetAddress : acct.address;
+  if (method === 'ton:balance') {
+    const info = await ZyncTon.tonBalance(network, address);
+    const raw = BigInt(info.balance || '0');
+    return { chainId: rec.chainId, address, raw: raw.toString(), balance: ZyncMC.formatUnits(raw, 9), symbol: 'TON', state: info.state, mainnet: chain.mainnet };
+  }
+  if (method === 'ton:signData') {
+    const data = String(p.data || '');
+    if (!data || data.length > 65536) throw E.invalid('signData needs data (base64 BoC, or text) of 1-65536 characters.');
+    let preview = data.slice(0, 500);
+    try { const cells = ZyncTon.TonCell.fromBoc(ZyncTon._test.b64dec(data)); preview = 'BoC cell, hash ' + hexOf(await cells[0].hash()); } catch (e) {}
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: rec.chainId, chainName: chain.name, isMainnet: chain.mainnet, address, detail: 'Sign TON data on ' + chain.name + ' as ' + address + ':\n' + preview + (chain.mainnet ? '\nMAINNET — REAL VALUE.' : '') });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the signature request.');
+    await touch();
+    const r = await ZyncTon.tonSignData({ data, sign: acct.sign, address });
+    return { address, signature: b64u8(r.signature), hash: hexOf(r.hash) };
+  }
+  if (method === 'ton:sendTransaction') {
+    const msgs = p.messages;
+    if (!Array.isArray(msgs) || !msgs.length || msgs.length > 4) throw E.invalid('sendTransaction needs 1-4 messages.');
+    const validUntil = Number(p.validUntil);
+    if (!Number.isSafeInteger(validUntil) || validUntil <= Math.floor(Date.now() / 1000) || validUntil > Math.floor(Date.now() / 1000) + 3600) throw E.invalid('validUntil must be a unix timestamp within the next hour.');
+    let total = 0n;
+    const parsed = msgs.map((m, i) => {
+      if (!m || typeof m !== 'object') throw E.invalid('Message ' + i + ' must be an object.');
+      try { ZyncTon.parseTonAddress(String(m.address || '')); } catch (e) { throw E.invalid('Message ' + i + ' has an invalid TON address.'); }
+      const amount = BigInt(String(m.amount || ''));
+      if (amount <= 0n) throw E.invalid('Message ' + i + ' amount must be a positive nanotons string.');
+      total += amount;
+      return { to: String(m.address), amount: amount.toString(), payload: m.payload || null, stateInit: m.stateInit || null, sendMode: m.sendMode };
+    });
+    const detail = (chain.mainnet ? 'MAINNET — REAL VALUE. This spends real funds.\n' : 'Testnet transfer.\n') + 'Chain: ' + chain.name + '\nFrom: ' + address + '\n' + parsed.map((m, i) => 'Message ' + (i + 1) + ': ' + m.amount + ' nanotons (' + ZyncMC.formatUnits(BigInt(m.amount), 9) + ' TON) to ' + m.to + (m.payload ? ' + payload' : '')).join('\n') + '\nTotal: ' + total.toString() + ' nanotons (' + ZyncMC.formatUnits(total, 9) + ' TON)\nValid until: ' + new Date(validUntil * 1000).toISOString();
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: rec.chainId, chainName: chain.name, isMainnet: chain.mainnet, address, detail });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the transaction.');
+    await touch();
+    const res = await tonTransfer(rec.chainId, payload, index, parsed, validUntil);
+    return { ...res, chainId: rec.chainId };
+  }
+  throw E.unsupported('Unsupported TON method: ' + method);
+}
+
 // ---- v1.0.0 non-EVM dApp bridge: Sui, Aptos, TRON, NEAR, Bitcoin (+ Solana network state) ----
 // Per-origin, per-family grant + chosen network (testnet/devnet default; mainnet is flagged
 // REAL VALUE in every approval). Connect, network switch, message signing and native sends are
 // each approval-gated; nothing here signs or spends without its own window. Any network change
 // (even to a testnet) needs approval. v1.0.2: Sui/Aptos transaction (BCS) signing, Bitcoin BIP-322
-// message signing and NEAR NEP-413 are implemented (approval-gated). Still not implemented: Sui
-// signAndExecuteTransaction (signing only — nothing is broadcast), Bitcoin signPsbt/pushPsbt,
-// TRON contract calls.
+// message signing and NEAR NEP-413 are implemented (approval-gated). v1.0.9: Sui/Aptos send,
+// Bitcoin PSBT, TRON transaction signing + contract calls, and Sui/Aptos dApp-built
+// execute/submit are implemented (approval-gated) — nothing here is sign-only any more.
 const MC_KEY = 'dwif_mc_origin';
 const MC_FAMILIES = ['solana', 'sui', 'aptos', 'tron', 'near', 'bitcoin', 'cosmos', 'injective', 'substrate'];
 const MC_DEFAULT = { solana: 'solana-devnet', sui: 'sui-testnet', aptos: 'aptos-testnet', tron: 'tron-nile', near: 'near-testnet', bitcoin: 'bitcoin-testnet', cosmos: 'cosmos-theta-testnet-001', injective: 'cosmos-in888', substrate: 'substrate-westend' };
@@ -947,13 +1115,24 @@ async function handleFamily(origin, method, params) {
     const r = await ZyncMC.signMessage(curId, payload, index, toSign, ethers);
     return { address: r.address, signature: r.signature, message: text, fullMessage: full, chainId: curId };
   }
-  if (op === 'balance') { // read-only, grant-gated, no approval window (v1.0.2; used by OKX-shaped getBalance)
+  if (op === 'balance') { // read-only, grant-gated, no approval window (v1.0.2; used by compat-shaped getBalance)
     const { acct } = await mcAcct(fam, cur);
     if (fam === 'cosmos' || fam === 'injective') return ZyncCosmos.balance(cosmosChainOf(cur), acct.address);
     if (fam === 'substrate') return ZyncSubstrate.balance(cur.network, acct.pub);
     return ZyncMC.balance(curId, acct.address);
   }
   if (op === 'signTransaction') { // v1.0.2: Sui + Aptos transaction signing (signing only, never broadcast)
+    if (fam === 'tron') { // v1.0.9: TRON transaction-object signing (signing only, never broadcast)
+      const tx = p.transaction;
+      if (!tx || typeof tx !== 'object') throw E.invalid('TRON signTransaction needs a transaction object.');
+      const { acct, payload, index } = await mcAcct(fam, cur);
+      const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign a TRON transaction on ' + cur.name + '.\nTxID: ' + String(tx.txID || '').slice(0, 80) + '\nFrom: ' + acct.address + '\nThis signs the transaction only — it is NOT broadcast. Only approve if you recognise this transaction in the site UI.' });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the transaction signature.');
+      await touch();
+      const r = await ZyncMC.signTronTransaction(curId, payload, index, tx, ethers);
+      return { ...r, chainId: curId };
+    }
     if (fam !== 'sui' && fam !== 'aptos') throw E.unsupported(fam + ' transaction signing is not implemented.');
     const raw = p.transactionBlockBytes !== undefined ? p.transactionBlockBytes : (p.transaction !== undefined ? p.transaction : p.rawTransaction);
     let bytes;
@@ -1005,6 +1184,114 @@ async function handleFamily(origin, method, params) {
       ? await ZyncCosmos.sendNative(cosmosChainOf(cur), acct, to, units, ethers)
       : await ZyncMC.send(curId, payload, index, to, amount, ethers);
     return { ...res, chainId: curId };
+  }
+  // ---- v1.0.9: Bitcoin PSBT, TRON contract calls, Sui/Aptos execute/submit ----
+  function psbtBytes(p) {
+    const raw = p.transactionBlockBytes !== undefined ? p.transactionBlockBytes : (p.transaction !== undefined ? p.transaction : p.rawTransaction);
+    if (raw instanceof Uint8Array) return raw;
+    if (typeof raw === 'string' && raw.startsWith('0x')) {
+      if (!/^0x[0-9a-fA-F]*$/.test(raw) || raw.length % 2 !== 0) throw E.invalid('Transaction bytes must be hex (0x…) or base64.');
+      return new Uint8Array(raw.slice(2).match(/../g).map((h) => parseInt(h, 16)));
+    }
+    if (typeof raw === 'string') {
+      try { return Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch (e) { throw E.invalid('Transaction bytes must be hex (0x…) or base64.'); }
+    }
+    throw E.invalid('Transaction bytes required (base64 or 0x hex).');
+  }
+  if (op === 'createPsbt') { // Bitcoin PSBT construction (unsigned — no signing, no broadcast)
+    if (fam !== 'bitcoin') throw E.unsupported('createPsbt is only for Bitcoin.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const r = await ZyncMC.createPsbt(curId, payload, index, p.to, String(p.amount === undefined ? '' : p.amount), ethers);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'signPsbt') { // Bitcoin PSBT signing (signing only, never broadcast)
+    if (fam !== 'bitcoin') throw E.unsupported('signPsbt is only for Bitcoin.');
+    if (typeof p.psbt !== 'string' || !p.psbt.length) throw E.invalid('signPsbt needs a base64 PSBT.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const parsed = ZyncMC._test.parsePsbt(p.psbt);
+    const ourScript = '0014' + hexOf(acct.hash160);
+    let ours = 0;
+    for (let i = 0; i < parsed.tx.inputs.length; i++) {
+      const w = parsed.inputs[i].find(([k]) => k.length === 1 && k[0] === 0x01); // witness_utxo
+      if (!w) continue;
+      const v = w[1]; // value u64 + varint scriptLen + scriptPubKey
+      let scriptOff = 8;
+      const first = v[scriptOff];
+      if (first < 0xfd) scriptOff += 1;
+      else if (first === 0xfd) scriptOff += 3;
+      else if (first === 0xfe) scriptOff += 5;
+      else scriptOff += 9;
+      if (hexOf(v.slice(scriptOff, scriptOff + 22)) === ourScript) ours++;
+    }
+    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'Sign a Bitcoin PSBT on ' + cur.name + '.\nInputs: ' + parsed.tx.inputs.length + ' total, ' + ours + ' pay your P2WPKH address (' + acct.address + '). Only your inputs are signed; the PSBT is NOT broadcast.\nOnly approve if you recognise this PSBT in the site UI.' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the PSBT signature.');
+    await touch();
+    const r = await ZyncMC.signPsbt(curId, payload, index, p.psbt, ethers);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'pushPsbt') { // Bitcoin PSBT sign + finalise + broadcast
+    if (fam !== 'bitcoin') throw E.unsupported('pushPsbt is only for Bitcoin.');
+    if (typeof p.psbt !== 'string' || !p.psbt.length) throw E.invalid('pushPsbt needs a base64 PSBT.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This broadcasts a real Bitcoin transaction.\n' : 'Testnet Bitcoin transaction.\n') + 'Chain: ' + cur.name + '\nFrom: ' + acct.address + '\nThe PSBT is signed, finalised and broadcast. Only approve if you recognise this PSBT in the site UI.' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the PSBT broadcast.');
+    await touch();
+    const r = await ZyncMC.pushPsbt(curId, payload, index, p.psbt, ethers);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'contractCall' || op === 'contractCallRead') { // TRON smart-contract calls
+    if (fam !== 'tron') throw E.unsupported('Contract calls are only for TRON.');
+    if (!p.contractAddress || !p.abi || !p.functionName) throw E.invalid('contractCall needs contractAddress, abi and functionName.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const readOnly = op === 'contractCallRead';
+    if (!readOnly) {
+      const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This sends a real TRON contract transaction.\n' : 'Testnet TRON contract call.\n') + 'Chain: ' + cur.name + '\nContract: ' + String(p.contractAddress).slice(0, 64) + '\nFunction: ' + String(p.functionName).slice(0, 64) + '(' + (Array.isArray(p.args) ? p.args.map((a) => String(a).slice(0, 40)).join(', ') : '') + ')\nFee limit: ' + (p.feeLimit !== undefined ? p.feeLimit : 100000000) + ' sun' + (p.callValue ? '\nCall value: ' + p.callValue + ' sun' : '') + '\nFrom: ' + acct.address });
+      await logBridge(origin, method, approved ? 'approved' : 'rejected');
+      if (!approved) throw E.rejected('User rejected the contract call.');
+      await touch();
+    }
+    const r = await ZyncMC.triggerTronContract(curId, payload, index, p, ethers, readOnly);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'broadcastTransaction') { // TRON: broadcast an already-signed transaction object
+    if (fam !== 'tron') throw E.unsupported('broadcastTransaction is only for TRON.');
+    const tx = p.signedTransaction || p.transaction;
+    if (!tx || typeof tx !== 'object' || !tx.txID) throw E.invalid('broadcastTransaction needs a signed transaction object with txID.');
+    const { acct } = await mcAcct(fam, cur);
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This broadcasts a real TRON transaction.\n' : 'Testnet TRON broadcast.\n') + 'TxID: ' + String(tx.txID).slice(0, 80) + '\nFrom: ' + acct.address });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the broadcast.');
+    await touch();
+    const r = await ZyncMC.broadcastTronTransaction(curId, tx);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'executeTransaction') { // Sui: sign a dApp-built PTB AND execute it
+    if (fam !== 'sui') throw E.unsupported('executeTransaction is only for Sui.');
+    const bytes = psbtBytes(p);
+    if (!bytes.length || bytes.length > 65536) throw E.invalid('Transaction bytes must be 1-65536 bytes.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This executes a real Sui transaction. ' : '') + 'WARNING: blind transaction signing — the wallet executes the exact bytes the site supplied.\nTransaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + ethers.sha256(bytes) + '\nFrom: ' + acct.address + '\nOnly approve if you recognise this transaction in the site UI.' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the transaction.');
+    await touch();
+    const r = await ZyncMC.executeSuiTransaction(curId, payload, index, bytes, ethers);
+    return { ...r, chainId: curId };
+  }
+  if (op === 'submitTransaction') { // Aptos: sign a dApp-built RawTransaction AND submit it
+    if (fam !== 'aptos') throw E.unsupported('submitTransaction is only for Aptos.');
+    const bytes = psbtBytes(p);
+    if (!bytes.length || bytes.length > 65536) throw E.invalid('Transaction bytes must be 1-65536 bytes.');
+    const { acct, payload, index } = await mcAcct(fam, cur);
+    const sender = '0x' + hexOf(bytes.slice(0, 32));
+    if (sender.toLowerCase() !== acct.address.toLowerCase()) throw E.unauthorized('Aptos transaction sender (' + sender + ') does not match your account (' + acct.address + '). Refusing to sign.');
+    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This submits a real Aptos transaction. ' : '') + 'Submit an Aptos transaction on ' + cur.name + '.\nSender (verified = your account): ' + sender + '\nTransaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + ethers.sha256(bytes) + '\nOnly approve if you recognise this transaction in the site UI.' });
+    await logBridge(origin, method, approved ? 'approved' : 'rejected');
+    if (!approved) throw E.rejected('User rejected the transaction.');
+    await touch();
+    const r = await ZyncMC.submitAptosTransaction(curId, payload, index, bytes, ethers);
+    return { ...r, chainId: curId };
   }
   throw E.unsupported('Unsupported method: ' + method);
 }
@@ -1256,6 +1543,7 @@ async function handleProviderRequest(origin, method, params) {
   await idleCheck();
   await loadCustom();
   await ensureUnlockedForRequest(origin, method); // v1.0.1 unlock-on-demand
+  if (method.startsWith('ton:')) return handleTon(origin, method, params);
   if (method.startsWith('solana:')) return handleSolana(origin, method, params);
   if (method.startsWith('mc:')) return handleFamily(origin, method, params);
   if (method.startsWith('keplr:')) return handleKeplr(origin, method, params);
@@ -1518,13 +1806,17 @@ async function handleInternal(msg, sender) {
       return { enabled: !!msg.enabled };
     }
     case 'mc_chains': {
-      return { chains: Object.keys(ALL_MC).map((id) => ({ id, ...ALL_MC[id], rpc: undefined, api: undefined, rest: undefined })) };
+      return { chains: [...Object.keys(ALL_MC).map((id) => ({ id, ...ALL_MC[id], rpc: undefined, api: undefined, rest: undefined })), ...Object.keys(TON_CHAINS).map((id) => ({ id, ...TON_CHAINS[id], rpc: undefined }))] };
     }
     case 'mc_addresses': {
       const payload = await loadPayload();
       const { dwif_account_index } = await LOCAL.get('dwif_account_index');
       const index = dwif_account_index || 0;
       const addresses = await ZyncMC.deriveAll(payload, index, ethers);
+      const tonAcct = await ZyncTon.tonDerive(payload, index, ethers); // v1.0.9: TON
+      addresses['ton-testnet'] = { address: tonAcct.address, path: tonAcct.path, family: 'ton' };
+      addresses['ton-mainnet'] = { address: tonAcct.mainnetAddress, path: tonAcct.path, family: 'ton' };
+      addresses.ton = addresses['ton-testnet'];
       for (const [id, chain] of Object.entries(ALL_MC)) {
         if (chain.family === 'cosmos' || chain.family === 'injective') {
           const a = ZyncCosmos.derive(payload, cosmosChainOf(chain), index, ethers);
@@ -1539,7 +1831,16 @@ async function handleInternal(msg, sender) {
       return { accountIndex: index, addresses };
     }
     case 'mc_balance': {
-      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId] || TON_CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      if (chain.family === 'ton') { // v1.0.9: TON balance via toncenter
+        const payload = await loadPayload();
+        const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+        const acct = await ZyncTon.tonDerive(payload, dwif_account_index || 0, ethers);
+        const address = chain.mainnet ? acct.mainnetAddress : acct.address;
+        const info = await ZyncTon.tonBalance(chain.mainnet ? 'mainnet' : 'testnet', address);
+        const raw = BigInt(info.balance || '0');
+        return { chainId: msg.chainId, address, raw: raw.toString(), balance: ZyncMC.formatUnits(raw, 9), symbol: 'TON', mainnet: chain.mainnet };
+      }
       const payload = await loadPayload();
       const { dwif_account_index } = await LOCAL.get('dwif_account_index');
       const { acct } = await mcAcct(chain.family, chain);
@@ -1548,8 +1849,29 @@ async function handleInternal(msg, sender) {
       return ZyncMC.balance(msg.chainId, acct.address);
     }
     case 'mc_send': {
-      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId] || TON_CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
       if (!chain.send) throw E.unsupported(chain.name + ' send is not implemented yet (address/balance/sign only).');
+      if (chain.family === 'ton') { // v1.0.9: TON send from the popup (wallet v4r2 transfer)
+        const payload = await loadPayload();
+        const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+        const index = dwif_account_index || 0;
+        const acct = await ZyncTon.tonDerive(payload, index, ethers);
+        const from = chain.mainnet ? acct.mainnetAddress : acct.address;
+        let dest; try { dest = ZyncTon.parseTonAddress(String(msg.to || '')); } catch (e) { throw E.invalid('Invalid TON address: ' + String(msg.to || '').slice(0, 48)); }
+        void dest;
+        const units = ZyncMC.parseUnits(msg.amount, 9);
+        const approved = await requestApproval({
+          kind: 'mc_send', mc: true, origin: 'popup', method: 'mc_send', chainId: msg.chainId, chainName: chain.name,
+          isMainnet: chain.mainnet, address: from,
+          detail: (chain.mainnet ? 'MAINNET — REAL VALUE. This spends real funds.\n' : 'Testnet transfer.\n') +
+            'Chain: ' + chain.name + '\nFrom: ' + from + '\nTo: ' + msg.to + '\nAmount: ' + msg.amount + ' TON (' + units.toString() + ' nanotons)\nPath: ' + acct.path
+        });
+        await logBridge('popup', 'mc_send:' + msg.chainId, approved ? 'approved' : 'rejected');
+        if (!approved) throw E.rejected('User rejected the transfer.');
+        await touch();
+        const res = await tonTransfer(msg.chainId, payload, index, [{ to: String(msg.to), amount: units.toString() }], Math.floor(Date.now() / 1000) + 120);
+        return { ...res, chainId: msg.chainId };
+      }
       const units = ZyncMC.parseUnits(msg.amount, chain.decimals);
       const to = (chain.family === 'cosmos' || chain.family === 'injective') ? ZyncCosmos.validateRecipient(cosmosChainOf(chain), msg.to) : await ZyncMC.validateRecipient(msg.chainId, msg.to);
       const { acct, payload, index: dwif_account_index } = await mcAcct(chain.family, chain);
@@ -1568,9 +1890,24 @@ async function handleInternal(msg, sender) {
       return { ...res, chainId: msg.chainId };
     }
     case 'mc_sign_message': {
-      const chain = ALL_MC[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
+      const chain = ALL_MC[msg.chainId] || TON_CHAINS[msg.chainId]; if (!chain) throw E.invalid('Unknown chain: ' + msg.chainId);
       if (!chain.sign) throw E.unsupported(chain.name + ' message signing is not implemented.');
       if (typeof msg.message !== 'string' || !msg.message || msg.message.length > 4000) throw E.invalid('Message must be 1-4000 characters.');
+      if (chain.family === 'ton') { // v1.0.9: TON signData (plain text signed as SHA-256)
+        const payload = await loadPayload();
+        const { dwif_account_index } = await LOCAL.get('dwif_account_index');
+        const acct = await ZyncTon.tonDerive(payload, dwif_account_index || 0, ethers);
+        const address = chain.mainnet ? acct.mainnetAddress : acct.address;
+        const approved = await requestApproval({
+          kind: 'mc_sign', mc: true, origin: 'popup', method: 'mc_sign_message', chainId: msg.chainId, chainName: chain.name,
+          isMainnet: chain.mainnet, address,
+          detail: 'Sign message on ' + chain.name + ' as ' + address + ':\n' + msg.message
+        });
+        if (!approved) throw E.rejected('User rejected the signature request.');
+        await touch();
+        const r = await ZyncTon.tonSignData({ data: msg.message, sign: acct.sign, address });
+        return { address, signature: b64u8(r.signature), hash: hexOf(r.hash), chainId: msg.chainId };
+      }
       const { acct, payload, index: dwif_account_index } = await mcAcct(chain.family, chain);
       const approved = await requestApproval({
         kind: 'mc_sign', mc: true, origin: 'popup', method: 'mc_sign_message', chainId: msg.chainId, chainName: chain.name,
