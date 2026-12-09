@@ -136,3 +136,34 @@ section, .hero { border-radius: var(--radius-lg); }
 .warn, .banner { border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; text-align: center; }
 .row { display: flex; gap: var(--gap); align-items: center; }
 .row > button { flex: 1; }
+
+
+/* v1.0.6 professional modern 3D lion+lobster theme — dashboard surfaces (popup + approval share styles.css):
+   layered glass, ocean gradients, soft depth shadows, glossy primary, hover lift / press sink.
+   Lion gold + lobster coral accents on deep-sea navy; mainnet stays red. */
+body { background: radial-gradient(120% 90% at 50% 0%, #0d2f52 0%, #071a2e 45%, #040d18 100%); }
+header { box-shadow: 0 12px 30px rgba(2,10,20,.55), inset 0 1px 0 rgba(191,227,255,.35), inset 0 -18px 28px rgba(2,20,38,.45); position: relative; }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #f5b942 18%, #ff7a59 42%, #2dd4bf 68%, transparent); opacity: .9; }
+main { background: transparent; }
+section, .hero { background: linear-gradient(165deg, rgba(24,58,96,.92), rgba(10,32,56,.96) 55%, rgba(8,42,44,.94)); border: 1px solid rgba(125,211,252,.22); box-shadow: 0 14px 30px rgba(2,10,20,.5), inset 0 1px 0 rgba(224,242,254,.16), inset 0 -14px 24px rgba(2,16,30,.35); backdrop-filter: blur(8px); }
+.hero-balance { text-shadow: 0 3px 18px rgba(56,189,248,.45); }
+button { background: linear-gradient(180deg, #1b3a5f, #122a47); border: 1px solid rgba(125,211,252,.25); box-shadow: 0 6px 14px rgba(2,10,20,.45), inset 0 1px 0 rgba(224,242,254,.22), inset 0 -8px 14px rgba(2,16,30,.35); transition: transform .12s ease, box-shadow .12s ease, background .12s ease; }
+button:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(2,10,20,.5), 0 0 0 1px rgba(56,189,248,.35), inset 0 1px 0 rgba(224,242,254,.28); }
+button:active { transform: translateY(1px); box-shadow: 0 3px 8px rgba(2,10,20,.5), inset 0 2px 8px rgba(2,16,30,.55); }
+button.primary, .primary { background: linear-gradient(180deg, #38bdf8, #2081e2 45%, #1868b7 75%, #0d9488); border-color: rgba(186,230,253,.6); box-shadow: 0 10px 22px rgba(32,129,226,.45), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -10px 16px rgba(4,47,86,.45); font-weight: 700; }
+.quick button { background: linear-gradient(165deg, rgba(32,90,150,.95), rgba(13,42,74,.97) 60%, rgba(10,52,54,.95)); }
+.quick .ico { filter: drop-shadow(0 3px 6px rgba(56,189,248,.55)); }
+.tabs { background: rgba(4,20,38,.85); border: 1px solid rgba(125,211,252,.2); box-shadow: inset 0 2px 10px rgba(0,0,0,.55), 0 8px 18px rgba(2,10,20,.4); }
+.tabs button { background: transparent; border-color: transparent; box-shadow: none; color: #9fc7e8; }
+.tabs button.active, .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #2b7cd3, #1868b7 60%, #0f766e); color: #fff; box-shadow: 0 6px 14px rgba(32,129,226,.5), inset 0 1px 0 rgba(255,255,255,.45); }
+.pill { background: linear-gradient(180deg, #17365c, #0f2745); box-shadow: 0 5px 12px rgba(2,10,20,.45), inset 0 1px 0 rgba(224,242,254,.2); }
+.pill.active { background: linear-gradient(180deg, #2b7cd3, #0c4a7a); box-shadow: 0 8px 18px rgba(32,129,226,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+.pill.mainnet.active { background: linear-gradient(180deg, #b91c1c, #7f1d1d); box-shadow: 0 8px 18px rgba(185,28,28,.5), inset 0 1px 0 rgba(254,226,226,.45); }
+input, select, textarea { background: linear-gradient(180deg, #081c33, #0a243f); border: 1px solid rgba(125,211,252,.28); box-shadow: inset 0 3px 10px rgba(0,0,0,.55), inset 0 -1px 0 rgba(125,211,252,.18); color: #e0f2fe; }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(56,189,248,.75); outline-offset: 1px; box-shadow: 0 0 0 4px rgba(32,129,226,.25), inset 0 3px 10px rgba(0,0,0,.5); }
+.token-row, .acct-card { background: linear-gradient(165deg, rgba(23,54,92,.9), rgba(11,34,59,.95)); border: 1px solid rgba(125,211,252,.16); box-shadow: 0 8px 18px rgba(2,10,20,.42), inset 0 1px 0 rgba(224,242,254,.14); }
+.token-ico { box-shadow: 0 6px 14px rgba(13,148,136,.5), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -8px 12px rgba(4,47,46,.45); border-radius: 12px; }
+.acct-card.active { background: linear-gradient(165deg, #144a7d, #0a2f52 60%, #0a3a3a); box-shadow: 0 12px 24px rgba(32,129,226,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+.warn, .banner { box-shadow: 0 10px 22px rgba(2,10,20,.45), inset 0 1px 0 rgba(255,255,255,.25); font-weight: 700; }
+.log { background: rgba(3,14,26,.85); border: 1px solid rgba(125,211,252,.16); border-radius: var(--radius); box-shadow: inset 0 3px 12px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover, button:active { transform: none; } }
