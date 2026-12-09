@@ -1,4 +1,4 @@
-// zync Wallet Substrate core v1.0.4 — polkadot.js-compatible, sr25519 proper.
+// zync Wallet Substrate core v1.0.9 — polkadot.js-compatible, sr25519 proper.
 // Pure-JS Ristretto255 + Schnorrkel + Merlin/STROBE128, no new dependencies.
 // Derivation: Substrate BIP39 mini-secret = PBKDF2-HMAC-SHA512(entropy,
 // "mnemonic"+password, 2048)[0..32]; expansion = SHA512(mini), clamp, scalar/8

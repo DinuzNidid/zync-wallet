@@ -1,4 +1,4 @@
-// Popup UI for zync Wallet v0.3.8 — testnet-first, mainnet opt-in.
+// Popup UI for zync Wallet v1.0.9 — testnet-first, mainnet opt-in.
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Never logs or stores a seed phrase / private key. All crypto work is in background.js.
 // Default network is Sepolia testnet. Mainnet chains are listed below, but
@@ -26,22 +26,55 @@ let LAST_ADDRESS = null;
 function truncateAddr(a) { return a && a.length > 14 ? a.slice(0, 8) + '…' + a.slice(-6) : (a || '—'); }
 function applyTabs() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === ACTIVE_TAB));
-  document.querySelectorAll('[data-pane]').forEach((p) => { if (!p.dataset.forceHidden) p.style.display = p.dataset.pane === ACTIVE_TAB ? '' : 'none'; });
+  document.querySelectorAll('[data-pane]').forEach((p) => {
+    if (document.body.dataset.state !== 'unlocked') {
+      p.style.display = p.id === 'wallet-section' ? '' : 'none';
+      return;
+    }
+    if (!p.dataset.forceHidden) p.style.display = p.dataset.pane === ACTIVE_TAB ? '' : 'none';
+  });
+}
+function renderIdenticon(addr) {
+  const box = el('hdr-identicon'); if (!box || !addr) return;
+  let h = 2166136261;
+  for (let i = 0; i < addr.length; i++) { h ^= addr.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const hue = Math.abs(h) % 360;
+  const fg = 'hsl(' + hue + ', 70%, 60%)';
+  const bg = '#18181B';
+  let rects = '<rect width="28" height="28" fill="' + bg + '"/>';
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 3; x++) {
+      h = Math.imul(h ^ (y * 7 + x), 16777619);
+      if ((h & 1) === 0) {
+        rects += '<rect x="' + (4 + x * 4) + '" y="' + (4 + y * 4) + '" width="4" height="4" fill="' + fg + '"/>';
+        if (x < 2) rects += '<rect x="' + (4 + (4 - x) * 4) + '" y="' + (4 + y * 4) + '" width="4" height="4" fill="' + fg + '"/>';
+      }
+    }
+  }
+  box.innerHTML = '<svg viewBox="0 0 28 28" width="28" height="28">' + rects + '</svg>';
 }
 function renderHero(status, current, balText) {
   const hero = el('hero'); if (!hero) return;
   const addr = status.address || status.storedAddress;
   LAST_ADDRESS = addr || null;
-  hero.hidden = !addr;
-  if (!addr) return;
+  hero.hidden = !(status.hasWallet && status.unlocked && addr);
+  if (!status.hasWallet || !status.unlocked || !addr) return;
   const pill = el('hero-net');
   pill.textContent = (current && current.isMainnet ? 'MAINNET — REAL VALUE' : 'TESTNET') + (current ? ' · ' + current.name : '');
   pill.classList.toggle('mainnet', !!(current && current.isMainnet));
-  el('hero-balance').textContent = balText || '—';
+  el('hero-balance').textContent = balText || '0'; // v1.0.8-fixed: zero-balance wallets show 0, not '—'.
   el('hero-symbol').textContent = current ? current.symbol : '';
-  el('hero-addr').textContent = truncateAddr(addr) + '  ·  account #' + (status.accountIndex || 0) + (status.unlocked ? '' : '  ·  locked');
+  el('hero-addr').textContent = truncateAddr(addr) + ' · #' + (status.accountIndex || 0);
   el('receive-addr').textContent = addr;
-  el('qa-lock').innerHTML = '<span class="ico">' + (status.unlocked ? '🔒' : '🔓') + '</span>' + (status.unlocked ? 'Lock' : 'Unlock');
+  const hdrName = el('hdr-acct-name');
+  if (hdrName) hdrName.innerHTML = 'Account #' + (status.accountIndex || 0) + ' <span class="chev">▾</span>';
+  const hdrAddr = el('hdr-acct-addr');
+  if (hdrAddr) hdrAddr.textContent = truncateAddr(addr);
+  renderIdenticon(addr);
+  const lockSvg = status.unlocked
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
+  el('qa-lock').innerHTML = '<span class="ico">' + lockSvg + '</span>' + (status.unlocked ? 'Lock' : 'Unlock');
 }
 function renderPills(status) {
   const wrap = el('network-pills'); if (!wrap) return;
@@ -77,20 +110,33 @@ function renderAccountCards(accounts, active) {
 
 async function refresh() {
   const status = await send({ type: 'get_status' });
+  // v1.0.8-fixed: version display reads from the background (manifest) at runtime, never hardcoded.
+  const verEl = el('app-version');
+  if (verEl) { let v = status.version; if (!v && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) { try { v = chrome.runtime.getManifest().version; } catch (e) { /* keep the static fallback text */ } } if (v) verEl.textContent = 'v' + v; }
   const has = !!status.hasWallet;
   const unlocked = !!status.unlocked;
-  el('wallet-status').textContent = !has
-    ? 'No wallet imported yet.'
-    : unlocked
-      ? 'Wallet imported and unlocked. Address: ' + (status.address || '')
-      : 'Wallet imported, locked. Unlock to sign.';
+  document.body.dataset.state = !has ? 'empty' : unlocked ? 'unlocked' : 'locked';
+  const hdr = el('app-header'); if (hdr) hdr.hidden = !(has && unlocked);
+  const tabsEl = el('tabs'); if (tabsEl) tabsEl.hidden = !(has && unlocked);
+  const lockHero = el('lock-hero'); if (lockHero) lockHero.hidden = has && unlocked;
+  const ws = el('wallet-status');
+  if (ws) {
+    ws.hidden = has && !unlocked;
+    ws.textContent = !has
+      ? 'Import your seed phrase to get started.'
+      : unlocked
+        ? 'Unlocked · ' + (status.address || '')
+        : 'Wallet locked.';
+  }
   el('import-form').hidden = has;
   el('unlock-form').hidden = !has || unlocked;
   el('lock-btn').hidden = !has || !unlocked;
   el('forget-btn').hidden = !has;
   const shownAddress = status.address || status.storedAddress;
-  if (shownAddress && shownAddress.toLowerCase() !== EXPECTED_EVM.toLowerCase()) {
-    showMsg('Note: the active address differs from the reference dwif EVM address' + ((status.accountIndex || status.hasPassphrase) ? ' (expected: ' + (status.accountIndex ? 'account #' + status.accountIndex : '') + (status.accountIndex && status.hasPassphrase ? ', ' : '') + (status.hasPassphrase ? 'passphrase wallet' : '') + ').' : '. Check the seed you typed.'), true);
+  if (has && unlocked && shownAddress && shownAddress.toLowerCase() !== EXPECTED_EVM.toLowerCase()) {
+    // v1.0.8-fixed: reworded — this note is a sanity check against the dwif reference address, not an import error.
+    // It is expected for any seed other than the dwif reference seed; it does not mean the import failed.
+    showMsg('Note: the active address differs from the reference dwif EVM address — this is expected for any seed other than the dwif reference seed, and does not mean the import failed' + ((status.accountIndex || status.hasPassphrase) ? ' (account #' + (status.accountIndex || 0) + (status.hasPassphrase ? ', passphrase wallet' : '') + ').' : '.'), true);
   }
   el('connected-address').textContent = 'Wallet EVM address: ' + (shownAddress || '—') + (has ? '  (account #' + (status.accountIndex || 0) + (status.hasPassphrase ? ', passphrase' : '') + ')' : '');
   const accSec = el('accounts-section'); accSec.hidden = !(has && unlocked);
@@ -291,6 +337,35 @@ el('qa-copy').addEventListener('click', async () => { if (LAST_ADDRESS) { try { 
 el('qa-receive').addEventListener('click', () => { const p = el('receive-panel'); p.hidden = !p.hidden; });
 el('qa-network').addEventListener('click', () => { ACTIVE_TAB = 'network'; applyTabs(); });
 el('qa-lock').addEventListener('click', async () => { const st = await send({ type: 'get_status' }); if (st.unlocked) { await send({ type: 'lock_wallet' }); showMsg('Locked.'); } else { ACTIVE_TAB = 'wallet'; applyTabs(); const u = el('unlock-password'); if (u) u.focus(); } refresh(); });
+if (el('qa-send')) el('qa-send').addEventListener('click', () => { ACTIVE_TAB = 'wallet'; applyTabs(); const inp = el('mc-to'); if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); } });
+if (el('hdr-copy-btn')) el('hdr-copy-btn').addEventListener('click', () => el('qa-copy').click());
+if (el('hdr-acct-btn')) el('hdr-acct-btn').addEventListener('click', () => { ACTIVE_TAB = 'wallet'; applyTabs(); const s = el('accounts-section'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+if (el('hdr-net-btn')) el('hdr-net-btn').addEventListener('click', () => { ACTIVE_TAB = 'network'; applyTabs(); });
+if (el('hdr-menu-btn') && el('hdr-dropdown')) {
+  const mBtn = el('hdr-menu-btn'), dd = el('hdr-dropdown');
+  mBtn.addEventListener('click', (e) => { e.stopPropagation(); const open = dd.hidden; dd.hidden = !open; mBtn.setAttribute('aria-expanded', String(open)); });
+  document.addEventListener('click', (e) => { if (!dd.hidden && !dd.contains(e.target) && e.target !== mBtn) { dd.hidden = true; mBtn.setAttribute('aria-expanded', 'false'); } });
+  if (el('menu-runner')) el('menu-runner').addEventListener('click', () => { dd.hidden = true; location.href = '/runner/'; });
+  if (el('menu-sites')) el('menu-sites').addEventListener('click', () => { dd.hidden = true; ACTIVE_TAB = 'sites'; applyTabs(); });
+  if (el('menu-lock')) el('menu-lock').addEventListener('click', async () => { dd.hidden = true; await send({ type: 'lock_wallet' }); showMsg('Locked.'); refresh(); });
+  if (el('menu-settings')) el('menu-settings').addEventListener('click', () => { dd.hidden = true; ACTIVE_TAB = 'settings'; applyTabs(); });
+}
+if (el('dismiss-seed-banner') && el('seed-banner')) {
+  el('dismiss-seed-banner').addEventListener('click', () => { el('seed-banner').hidden = true; });
+}
+if (el('unlock-password')) {
+  const up = el('unlock-password'), ub = el('unlock-btn');
+  const syncUnlockBtn = () => { if (ub) ub.classList.toggle('ready', up.value.length > 0); };
+  up.addEventListener('input', syncUnlockBtn);
+  up.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ub) ub.click(); });
+  if (el('unlock-eye')) {
+    el('unlock-eye').addEventListener('click', () => {
+      const show = up.type === 'password';
+      up.type = show ? 'text' : 'password';
+      el('unlock-eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  }
+}
 
 refresh();
 setInterval(() => refresh(), 15000);
@@ -354,3 +429,17 @@ el('autodetect-toggle').addEventListener('change', async (e) => {
 const _refreshOrig = refresh;
 refresh = async function () { await _refreshOrig(); const st = await send({ type: 'get_status' }); await refreshMultichain(st); };
 refresh();
+
+// v1.0.9: live-refresh — a dApp adding/switching chains, connecting, locking or
+// changing identity while the popup is open updates the UI without waiting for
+// the 15 s poll. Debounced so a burst of storage writes refreshes once.
+let _liveRefreshTimer = null;
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes.dwif_chain_id || changes.dwif_state_tick || changes.dwif_custom_networks || changes.dwif_permissions || changes.dwif_encrypted_seed || changes.dwif_compat_mode || changes.dwif_mc_origin) {
+      if (_liveRefreshTimer) clearTimeout(_liveRefreshTimer);
+      _liveRefreshTimer = setTimeout(() => refresh(), 300);
+    }
+  });
+}

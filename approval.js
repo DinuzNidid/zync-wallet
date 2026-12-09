@@ -1,4 +1,4 @@
-// Approval window — zync Wallet v1.0.3. Shows the exact pending request and
+// Approval window — zync Wallet v1.0.9. Shows the exact pending request and
 // sends Approve/Reject to background.js. Never handles a seed or private key.
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 const id = new URLSearchParams(location.search).get('id');

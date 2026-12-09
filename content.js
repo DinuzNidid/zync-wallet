@@ -1,4 +1,4 @@
-// Content script (ISOLATED world) — the dApp bridge, zync Wallet v1.0.3.
+// Content script (ISOLATED world) — the dApp bridge, zync Wallet v1.0.9.
 // Forwards window.postMessage requests from inject.js (MAIN world, registered
 // in manifest.json) to background.js via chrome.runtime messaging, and returns
 // the response. It never sees a seed or private key and never approves anything.
@@ -67,17 +67,17 @@
       lastAccounts = key;
     }
   }
-  // Compatibility mode (coexist = zync-native / takeover = OKX+MetaMask compat / eip6963) chosen in the popup; inject.js applies it.
+  // Compatibility mode (coexist = zync-native / takeover = zync compat / eip6963) chosen in the popup; inject.js applies it.
   function pushMode(mode) { window.postMessage({ channel: 'DWIF_WALLET_CONFIG', mode }, TARGET); }
-  // v1.0.3 identity switch: OKX compat (takeover) by default. Compat-list sites force takeover;
-  // native-list sites force zync-native (coexist); everywhere else saved mode (default takeover).
+  // v1.0.9 identity default: zync-native (coexist). Compat-list sites force takeover;
+  // native-list sites force zync-native (coexist); everywhere else saved mode (default coexist).
   function loadMode() {
     try {
       chrome.storage.local.get(['dwif_compat_mode', 'dwif_compat_sites', 'dwif_native_sites'], (r) => {
         void chrome.runtime.lastError;
         const sites = r && Array.isArray(r.dwif_compat_sites) ? r.dwif_compat_sites : [];
         const saved = r && r.dwif_compat_mode;
-        const base = (saved === 'takeover' || saved === 'coexist' || saved === 'eip6963') ? saved : 'takeover';
+        const base = (saved === 'takeover' || saved === 'coexist' || saved === 'eip6963') ? saved : 'coexist';
         const native = r && Array.isArray(r.dwif_native_sites) ? r.dwif_native_sites : [];
         pushMode(native.includes(location.origin) ? 'coexist' : (sites.includes(location.origin) ? 'takeover' : base));
       });

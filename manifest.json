@@ -1,5 +1,11 @@
 {
   "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
     "default_popup": "popup.html"
   },
   "background": {
@@ -30,7 +36,7 @@
       "all_frames": true
     }
   ],
-  "description": "Testnet-first multichain wallet for zync: EVM + Injective EVM/native INJ, Cosmos Keplr-compatible, Substrate polkadot.js sr25519, Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect, identity switch OKX-compat default / zync-native optional, per-request approval, mainnet REAL VALUE warning.",
+  "description": "Testnet-first multichain wallet for zync: EVM + Injective EVM/native INJ, Cosmos Keplr-compatible, Substrate polkadot.js sr25519, Solana/BTC/TRON/Sui/Aptos/NEAR, native-origin auto-detect, identity switch zync-compat default / zync-native optional, per-request approval, mainnet REAL VALUE warning.",
   "host_permissions": [
     "https://ethereum-sepolia-rpc.publicnode.com/*",
     "https://sepolia.base.org/*",
@@ -113,14 +119,26 @@
     "https://pacific-rpc.manta.network/*",
     "https://rpc.vara.network/*",
     "https://sentry.lcd.testnet.injective.network/*",
-    "https://sentry.tm.testnet.injective.network/*"
+    "https://sentry.tm.testnet.injective.network/*",
+    "https://sepolia-rpc.giwa.io/*",
+    "https://rpc.testnet.liteforge.zeeve.net/*",
+    "https://rpc-hoodi-bgw.morph.network/*",
+    "https://carrot.megaeth.com/rpc/*",
+    "https://toncenter.com/*",
+    "https://testnet.toncenter.com/*"
   ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "manifest_version": 3,
   "name": "zync Wallet",
   "permissions": [
     "storage",
     "alarms"
   ],
-  "version": "1.0.8",
+  "version": "1.0.9",
   "minimum_chrome_version": "111"
 }
