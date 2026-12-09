@@ -111,3 +111,28 @@ header p { color: #bfe3ff; }
 .token-ico { background: linear-gradient(145deg, #1868b7, #0d9488); color: #e0f2fe; }
 .acct-card.active { outline-color: #2081e2; background: #0a243f; }
 button.primary, .primary { background: linear-gradient(135deg, #2081e2, #1868b7 55%, #0d9488); color: #fff; }
+
+
+/* v1.0.6 tidy buttons/bars: consistent radius, spacing, alignment, 44px targets everywhere. */
+:root { --radius: 12px; --radius-lg: 16px; --gap: 8px; }
+button, input, select, textarea { border-radius: var(--radius); box-sizing: border-box; }
+button { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; }
+input, select, textarea { min-height: 44px; padding: 10px 12px; }
+section, .hero { border-radius: var(--radius-lg); }
+.hero { padding: 16px; }
+.hero-row, .site-row, .token-row, .acct-card { display: flex; align-items: center; gap: 10px; }
+.site-row { justify-content: space-between; padding: 8px 0; }
+.site-row button { min-height: 44px; padding: 8px 12px; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); margin: 12px 0; }
+.quick button { min-height: 60px; padding: 10px 4px; flex-direction: column; gap: 4px; border-radius: var(--radius); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 14px; margin: 12px 0; }
+.tabs button { min-height: 44px; padding: 8px 2px; border-radius: 10px; margin: 0; }
+.pills { display: flex; flex-wrap: wrap; gap: var(--gap); margin: 10px 0; align-items: center; }
+.pill { min-height: 44px; padding: 10px 14px; border-radius: 999px; margin: 0; width: auto; }
+.pill-group-label { width: 100%; margin: 8px 0 0; }
+.token-row, .acct-card { min-height: 56px; padding: 10px 8px; border-radius: var(--radius); }
+.acct-card { width: 100%; margin: 0 0 var(--gap); text-align: left; justify-content: flex-start; }
+.token-ico { flex: 0 0 36px; display: flex; align-items: center; justify-content: center; }
+.warn, .banner { border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; text-align: center; }
+.row { display: flex; gap: var(--gap); align-items: center; }
+.row > button { flex: 1; }
