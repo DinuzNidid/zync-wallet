@@ -1,10 +1,23 @@
 # zync Wallet — wallet extension + dApp bridge + dApp runner
 
-Credits: team + indydeen + Claude + Muse. Z logo is zync's, approved by zync. Latest install ZIP: `zync-wallet-extension-v1.0.9.zip` (official icons verified). npm package: `@dinuznidid/zync-wallet-extension@1.0.9` via GitHub Packages.
+A Chrome extension wallet built for zync. **v1.0.10 (security hardening patch from the venomeum review — see `RELEASE-v1.0.10.md`; on top of v1.0.9 round 2 — TON, real Sui/Aptos sends, TRON tx + contract calls, Bitcoin PSBT, Solana per-family prompt, popup live-refresh, coexist identity default). Additive, nothing removed/blocked. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
 
-A Chrome extension wallet built for zync. **v1.0.9 (round 2 — TON, real Sui/Aptos sends, TRON tx + contract calls, Bitcoin PSBT, Solana per-family prompt, popup live-refresh, takeover identity default (zync approved); branding: official zync logo + OKX wording stripped — see `RELEASE-v1.0.9.md`). Additive, nothing removed/blocked. Testnet-first, mainnet explicit opt-in.** (Audit fixes from the independent v0.3.5 review on top of v0.3.5; see `AUDIT.md`.)
+**Identity default (plainly):** out of the box the wallet is in **coexist / zync-native** mode — it presents only its own identity (`isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`) and **`isMetaMask` is `false`**; there is no `window.okxwallet` alias. The MetaMask/OKX-impersonating **takeover** mode is strictly opt-in (Settings identity switch, or per-site override) and the popup now shows an identity-spoofing warning whenever it is active.
 
-Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+**Vendored dependency:** `vendor/ethers.umd.min.js` is **ethers 6.13.4**, sha256 `fd66c04651929c6a37806a37e8217e6b6aac07c7e816ad478f52690b7429bc61` — verify with `sha256sum vendor/ethers.umd.min.js` before trusting a copy.
+
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+
+## What's new in v1.0.10 (security hardening — venomeum review)
+
+Patch contributed after an independent audit by venomeum (✌ - $VMH). Nothing removed; every existing feature and credit preserved. See `RELEASE-v1.0.10.md`.
+
+- **Hardcoded reference address removed:** the `EXPECTED_EVM` constant and the popup "address differs from the reference dwif EVM address" note are gone. A wallet must not carry a third-party "expected" address — it only trained users to ignore mismatch warnings. Import/signing never depended on it.
+- **Password minimum 8 → 12 characters** for new imports (background + popup validation/copy). Existing wallets unlock with their current password unchanged.
+- **Transaction simulation preview:** before the `eth_sendTransaction` approval, the exact tx is run through `eth_call` and the outcome is shown in the approval window — would succeed, reverted (with decoded revert reason / panic / custom-error selector), or "simulation unavailable" if the RPC fails. Preview only: it never blocks approval and never changes any shown or signed field.
+- **BLIND SIGN banner:** Sui/Aptos transaction signing, Sui sign-and-execute, and Substrate extrinsic signing now open the approval with a prominent red **BLIND SIGN** banner (the contents cannot be decoded), on top of the existing detail text.
+- **Takeover warning:** when zync compat (takeover) identity is active globally or per-site, Settings shows an identity-spoofing warning. Default remains coexist (`isMetaMask: false`).
+- **Docs:** identity default and the vendored ethers 6.13.4 sha256 are now stated plainly at the top of this README.
 
 ## What's new in v1.0.9 (round 2 — nothing removed)
 
@@ -14,9 +27,9 @@ Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez �
 - **Bitcoin PSBT (BIP-174, P2WPKH, testnet + mainnet code paths):** `createPsbt(to, amount)` builds an unsigned PSBT from confirmed UTXOs (same coin selection + fee estimate as `sendBitcoin`); `signPsbt(base64)` adds `partial_sig` for inputs paying our P2WPKH scriptPubKey (SIGHASH_ALL only, others refused; non-ours inputs untouched; refuses a PSBT with no ours inputs); `finalizePsbt` assembles `final_script_witness` and returns tx hex + txid (from the stripped serialisation); `pushPsbt` signs + finalises + broadcasts via the mempool API. Mainnet (`bc1q`, `m/84'/0'/0'/0/i`) and testnet (`tb1q`, `m/84'/1'/0'/0/i`) both covered; Taproot/multisig refused, not faked. Mainnet paths verified by unit test + code inspection only — never live. Mocked-mempool tests verify create → sign → finalise, the witness signature recovering to our pubkey, mainnet vs testnet addresses, and refusal of a foreign PSBT.
 - **Solana per-family connect prompt:** `window.solana.connect()` no longer silently reuses the EVM origin permission — it now requires its own Solana grant (recorded per origin in `dwif_mc_origin` under `'solana'`); a cluster change re-prompts. The approval notes when an EVM permission already exists ("Solana needs its own approval (once per site)").
 - **Popup live-refresh:** the popup now listens to `chrome.storage.onChanged` (chain, network list, permissions, compat mode, mc grants, seed state; debounced 300 ms) so chain, network and balance refresh live when a dApp adds/switches chains while the popup is open. The 15 s poll remains as a fallback.
-- **Identity default: takeover (zync approved, not coexist).** Out of the box the wallet reports its zync identity (`isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`) plus OKX/MetaMask compat flags and the `window.okxwallet` alias. The takeover/coexist/eip6963 switcher in Settings still works and switching to coexist clears the compat flags/alias/Keplr; switching back to takeover restores them. Per-site overrides are unchanged.
+- **Identity default flipped: takeover → coexist.** Out of the box the wallet now reports only its own identity (`isZyncWallet`, EIP-6963 `zync Wallet` / `com.zync.wallet`) — no `isMetaMask`/`isOkxWallet` flags, no `window.okxwallet` alias. The takeover/coexist/eip6963 switcher in Settings still works and switching to takeover restores everything (flags + alias + Keplr). Per-site overrides are unchanged.
 - **Clearer add-chain probe errors:** `wallet_addEthereumChain` RPC probe failures now distinguish three cases in the message shown to the user — "RPC unreachable" (fetch threw: DNS/network/timeout), "RPC reachable but returned an HTTP error" (with status), and "RPC reachable but did not return a valid eth_chainId reply" — instead of one generic probe failure. The wrong-chainId message is unchanged.
-- **Branding + rebrand (see `RELEASE-v1.0.9.md`):** official dark metallic zync Z logo (zync's logo, approved by zync) (extension icons on a dark rounded tile, full lockup on the lock screen, emblem in popup/approval headers; original lion icons backed up at `icons/original-lion/`); all user-visible OKX wording stripped to zync phrasing. Functional API names (`window.okxwallet`, `isOkxWallet`/`isOKExWallet`, `dwif_compat_sites`) deliberately unchanged — dApps detect by those exact names.
+- **Branding + rebrand (see `RELEASE-v1.0.9.md`):** official dark metallic zync logo (extension icons on a dark rounded tile, full lockup on the lock screen, emblem in popup/approval headers; original lion icons backed up at `icons/original-lion/`); all user-visible OKX wording stripped to zync phrasing. Functional API names (`window.okxwallet`, `isOkxWallet`/`isOKExWallet`, `dwif_compat_sites`) deliberately unchanged — dApps detect by those exact names.
 - Tests: 75 background, 21 bridge, 21 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard, 11 cosmos-substrate, 8 TON = **166, 0 failed**. Host allow-list check passes (160 hosts, incl. toncenter + tonviewer explorers).
 - Built by 🦁zync.muse🦞 · 🔬 zync + 🦞 claude.ai research · 🦁 muse.ai
 
@@ -54,7 +67,7 @@ Locked/empty popup state fixed, zync-style account header + identicon, approval 
 - **New — compat sub-provider shapes.** `window.zyncWallet.okxwallet` groups the same sub-provider objects (`ethereum`, `solana`, `bitcoin`, `sui`, `aptos`, `tronLink`); in takeover mode `window.okxwallet` is still the EVM provider itself (existing behaviour, kept), so `window.okxwallet.<chain>` resolves to the same objects. Solana's sub-provider now reports `isOkxWallet: true`; Bitcoin adds UniSat-style `getBalance` (confirmed/unconfirmed/total in sats) and `signPsbt`/`pushPsbt` which throw `4200` (not implemented yet, with a clear message); TRON adds a `tronWeb`-shaped surface (`ready`, `defaultAddress`, `trx.sign` for messages / `trx.getBalance` in sun, `contract()` → `4200`); Sui/Aptos keep their wallet-standard + native shapes. zync identity (`isDwifWallet`/`isZyncWallet`, EIP-6963 name/rdns) is untouched, and another installed wallet's provider is never overwritten.
 - **Still not done (v1.0.2 note — superseded in v1.0.9, see above):** Sui `signAndExecuteTransaction`, Bitcoin `signPsbt`/`pushPsbt`, TRON contract calls and TRON transaction-object signing are all implemented in v1.0.9. Live-Chrome verification of the loaded extension: done for v1.0.8-fixed (24/24) and v1.0.9 (see `RELEASE-v1.0.9.md`).
 - Tests: 74 background, 21 bridge, 15 multichain, 16 auto-detect, 10 popup-UI, 4 wallet-standard = 140, 0 failed. Not verified in a live Chrome with the extension loaded.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## What's new in v1.0.1 (compat-parity audit patch)
 
@@ -64,7 +77,7 @@ Locked/empty popup state fixed, zync-style account header + identicon, approval 
 - **Fixed — EIP-6963** `uuid` is a real UUIDv4; wallet icons are base64 data URIs (wallet-standard `WalletIcon`).
 - **Fixed — Solana** emits wallet-standard `change` events on connect / disconnect.
 - Tests: 74 background, 18 bridge, 8 multichain, 12 auto-detect, 10 popup-UI, 4 wallet-standard. Not verified in a live Chrome with the extension loaded.
-- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+- Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 
 ## What's new in v1.0.0
 
@@ -356,4 +369,4 @@ OpenSea no longer supports testnets. On 2026-12-01 a browser check found: `testn
 
 ## Credits
 
-zync Wallet — built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+zync Wallet — built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026

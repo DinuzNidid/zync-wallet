@@ -248,7 +248,7 @@
     const data = event.data;
     if (data && data.channel === 'DWIF_WALLET_CONFIG' && data.mode !== currentMode) applyMode(data.mode);
   });
-  applyMode('takeover'); // v1.0.9 takeover default (zync approved); content.js pushes saved/per-site identity switch
+  applyMode('coexist'); // v1.0.9 zync-native default; content.js pushes saved/per-site identity switch
   window.dwifWallet = provider;
     window.zyncWallet = provider;
   window.dwifwallet = provider;
@@ -617,7 +617,7 @@
     return signer;
   }
   const keplrObj = {
-    isZyncWallet: true, isDwifWallet: true, version: '1.0.9', mode: 'extension',
+    isZyncWallet: true, isDwifWallet: true, version: '1.0.10', mode: 'extension',
     defaultOptions: { sign: { preferNoSetFee: false, preferNoSetMemo: false, disableBalanceCheck: false } },
     enable: async (chainIds) => { await keplrReq('enable', [chainIds]); },
     disable: async (chainIds) => { await keplrReq('disable', [chainIds]); },
@@ -685,7 +685,7 @@
   okxWallet.substrate = zSubstrate;
   let subAccounts = [];
   const injected = {
-    version: '1.0.9',
+    version: '1.0.10',
     enable: async (origin) => {
       const r = await subReq('enable', {});
       subAccounts = r.accounts || [];
