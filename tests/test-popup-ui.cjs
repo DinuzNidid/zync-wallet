@@ -9,7 +9,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'u
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } }
 console.log('zync Wallet v1.0.3 — popup UI self-test');
-t('version bumped to 1.0.9', () => assert.strictEqual(manifest.version, '1.0.9'));
+t('version bumped to 1.0.10', () => assert.strictEqual(manifest.version, '1.0.10'));
 t('hero card + quick actions present', () => { for (const id of ['hero', 'hero-balance', 'qa-copy', 'qa-receive', 'qa-network', 'qa-lock', 'receive-panel']) assert.ok(html.includes('id="' + id + '"'), id); });
 t('tabs present (wallet/network/sites/settings)', () => { for (const tab of ['wallet', 'network', 'sites', 'settings']) assert.ok(html.includes('data-tab="' + tab + '"'), tab); });
 t('network pills + account cards + token row present', () => { for (const id of ['network-pills', 'account-cards', 'token-ico', 'balance']) assert.ok(html.includes('id="' + id + '"'), id); });
@@ -18,9 +18,23 @@ t('no demo traps: no mock balances/passcode/localStorage/fake hashes', () => {
   const all = html + js + css;
   for (const bad of ['zync-demo', '1.842', '4,280', 'generateTxHash', 'localStorage']) assert.ok(!all.includes(bad), bad);
 });
-t('security UI intact: mainnet warning + seed warning + EXPECTED_EVM', () => {
+t('security UI intact: mainnet warning + seed warning; no hardcoded reference address (v1.0.10)', () => {
   assert.ok(html.includes('MAINNET &mdash; REAL VALUE') && html.includes('Do NOT fund mainnet'));
-  assert.ok(js.includes('EXPECTED_EVM'));
+  assert.ok(!js.includes('EXPECTED_EVM') && !js.includes('0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1'), 'hardcoded reference address must be gone');
+});
+t('v1.0.10: password minimum 12 in popup validation + copy', () => {
+  assert.ok(js.includes('password.length < 12') && js.includes('at least 12 characters'));
+  assert.ok(html.includes('12+ characters') && !html.includes('8+ characters'));
+});
+t('v1.0.10: takeover identity-spoofing warning present and status-driven', () => {
+  assert.ok(html.includes('id="takeover-warning"') && html.includes('Identity spoofing active'));
+  assert.ok(js.includes("el('takeover-warning')") && js.includes("status.compatMode === 'takeover'"));
+});
+t('v1.0.10: approval window has a BLIND SIGN banner wired to req.blind', () => {
+  const ahtml = fs.readFileSync(path.join(root, 'approval.html'), 'utf8');
+  const ajs = fs.readFileSync(path.join(root, 'approval.js'), 'utf8');
+  assert.ok(ahtml.includes('id="blind-banner"') && ahtml.includes('BLIND SIGN'));
+  assert.ok(ajs.includes('blind-banner') && ajs.includes('req.blind'));
 });
 t('permissions unchanged: storage+alarms only, no broad host perms', () => {
   assert.deepStrictEqual(manifest.permissions.sort(), ['alarms', 'storage']);

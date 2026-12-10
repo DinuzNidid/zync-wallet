@@ -159,6 +159,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log('  ✓ ' + 
     assert.ok(r.ok, r.error);
     assert.strictEqual(r.result.transactionBlockBytes, b64tx, 'bytes returned unchanged');
     assert.ok(w.ctl.seen.at(-1).detail.includes('SHA-256'), 'approval shows the tx bytes hash');
+    assert.strictEqual(w.ctl.seen.at(-1).blind, true, 'v1.0.10: Sui signTransaction approval must carry the BLIND SIGN banner flag');
     const sig = Buffer.from(r.result.signature, 'base64');
     assert.strictEqual(sig.length, 97); assert.strictEqual(sig[0], 0);
     const acct = (await w.dapp('mc:sui:accounts', [{}])).result[0];
