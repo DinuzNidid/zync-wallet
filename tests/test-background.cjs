@@ -444,8 +444,8 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     same(rt.slice().sort((a, b) => a - b), r.networks.filter((n) => !n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
     same(rm.slice().sort((a, b) => a - b), r.networks.filter((n) => n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
   });
-  await t('compat mode: default coexist (v1.0.9 identity flip); set/get; invalid rejected; only the wallet UI may set it', async () => {
-    assert.strictEqual((await w.call('get_status')).compatMode, 'coexist');
+  await t('compat mode: default takeover (zync approved); set/get; invalid rejected; only the wallet UI may set it', async () => {
+    assert.strictEqual((await w.call('get_status')).compatMode, 'takeover');
     assert.ok((await w.call('set_compat', { mode: 'eip6963' })).ok);
     assert.strictEqual((await w.call('get_compat')).mode, 'eip6963');
     expectErr(await w.call('set_compat', { mode: 'evil' }), -32602);
