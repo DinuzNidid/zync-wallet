@@ -248,7 +248,7 @@
     const data = event.data;
     if (data && data.channel === 'DWIF_WALLET_CONFIG' && data.mode !== currentMode) applyMode(data.mode);
   });
-  applyMode('takeover'); // takeover default (zync approved); content.js pushes saved/per-site identity switch
+  applyMode('takeover'); // v1.0.9 takeover default (zync approved); content.js pushes saved/per-site identity switch
   window.dwifWallet = provider;
     window.zyncWallet = provider;
   window.dwifwallet = provider;
