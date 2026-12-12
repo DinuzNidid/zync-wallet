@@ -196,11 +196,11 @@
   <section data-pane="settings">
     <h2>Identity switch — dApp detection</h2>
     <select id="compat-select">
-      <option value="coexist">zync Wallet native (default) &mdash; own identity only, window.ethereum only if free</option>
-      <option value="takeover">zync compat &mdash; broad dApp detection: window.ethereum + okxwallet + isMetaMask</option>
+      <option value="coexist">zync Wallet native &mdash; own identity only, window.ethereum only if free</option>
+      <option value="takeover" selected>zync compat (default) &mdash; broad dApp detection: window.ethereum + okxwallet + isMetaMask</option>
       <option value="eip6963">EIP-6963 only &mdash; never touch window.ethereum</option>
     </select>
-    <div id="takeover-warning" class="warn" hidden><b>Identity spoofing active:</b> zync compat (takeover) makes this wallet present itself as MetaMask/OKX (<code>isMetaMask</code>, <code>window.okxwallet</code>) to dApps. Sites — and you — may not be able to tell which wallet is signing. The default (zync-native / coexist) never does this; keep takeover only for sites that refuse to work otherwise.</div>
+    <div id="takeover-warning" class="warn" hidden><b>Identity spoofing active:</b> zync compat (takeover) makes this wallet present itself as MetaMask/OKX (<code>isMetaMask</code>, <code>window.okxwallet</code>) to dApps. Sites — and you — may not be able to tell which wallet is signing. This is the fresh-install default (zync approved); coexist / zync-native never does this &mdash; switch to coexist in Settings if a site does not need takeover.</div>
     <h3>Per-site override: zync compat sites</h3>
     <div class="muted">Force broad compat detection on these sites even if global identity is zync-native.</div>
     <div id="compat-sites"></div>
