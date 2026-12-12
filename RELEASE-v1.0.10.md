@@ -4,7 +4,7 @@ Contributed after an independent audit by **venomeum (✌ - $VMH)**. Minimal,
 additive diffs on top of v1.0.9: no feature removed, no behaviour changed
 except where listed, all original credits preserved.
 
-Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
+Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy / indydeen · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 Hardening patch: venomeum review ✌ - $VMH
 
 ## Changes
@@ -45,12 +45,12 @@ Hardening patch: venomeum review ✌ - $VMH
    message text is shown in the approval.
 
 5. **Takeover identity-spoofing warning** (`popup.html`, `popup.js`).
-   Takeover (zync compat) stays strictly opt-in and the default stays
+   Takeover (zync compat) stays the fresh-install default, as in v1.0.9; the opt-in alternative is
    coexist / zync-native (`isMetaMask: false`, no `window.okxwallet`).
    Settings now shows an "Identity spoofing active" warning whenever
    takeover is enabled globally or for any per-site override.
 
-6. **Docs** (`README.md`): the coexist/`isMetaMask: false` default is stated
+6. **Docs** (`README.md`): the takeover default (coexist opt-in) is stated
    plainly at the top, and the vendored dependency is pinned in writing —
    `vendor/ethers.umd.min.js` is ethers **6.13.4**, sha256
    `fd66c04651929c6a37806a37e8217e6b6aac07c7e816ad478f52690b7429bc61`.
