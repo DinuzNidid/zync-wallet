@@ -1,4 +1,4 @@
-// Approval window — zync Wallet v1.0.9. Shows the exact pending request and
+// Approval window — zync Wallet v1.0.10. Shows the exact pending request and
 // sends Approve/Reject to background.js. Never handles a seed or private key.
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 const id = new URLSearchParams(location.search).get('id');
@@ -23,6 +23,8 @@ async function init() {
     return;
   }
   const kindLabel = { connect: 'Connect wallet', sign: 'Sign a message', sign_typed: 'Sign typed data', send: 'Send a transaction', send_raw: 'Broadcast a signed transaction', switch_chain: 'Switch network', add_chain: 'Add a custom network', mc_send: 'Send (multichain)', mc_sign: 'Sign message (multichain)' }[req.kind] || req.kind;
+  const blindBanner = document.getElementById('blind-banner'); // v1.0.10: prominent BLIND SIGN banner for undecodable payloads (Sui/Substrate/Aptos tx bytes)
+  if (blindBanner) blindBanner.hidden = !req.blind;
   const banner = document.getElementById('mainnet-banner');
   if (banner) {
     banner.hidden = !req.isMainnet;

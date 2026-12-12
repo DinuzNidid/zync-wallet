@@ -51,7 +51,7 @@ function boot(shared) {
   ctx.self = ctx; const mcSrc = fs.readFileSync(path.join(root, 'multichain.js'), 'utf8');
   ctx.importScripts = (f) => vm.runInContext(String(f).includes('multichain') ? mcSrc : String(f).includes('cosmos') ? fs.readFileSync(path.join(root, 'cosmos.js'), 'utf8') : String(f).includes('substrate') ? fs.readFileSync(path.join(root, 'substrate.js'), 'utf8') : String(f).includes('ton.js') ? fs.readFileSync(path.join(root, 'ton.js'), 'utf8') : ethersSrc, ctx);
   vm.runInContext(bgSrc, ctx);
-  ctx.providerFor = () => ({ send: async (m, p) => { ctl.rpcCalls.push([m, p]); if (ctl.delay) await new Promise((r) => setTimeout(r, ctl.delay)); if (m in ctl.rpc) return ctl.rpc[m]; throw new Error('no fake rpc for ' + m); } });
+  ctx.providerFor = () => ({ send: async (m, p) => { ctl.rpcCalls.push([m, p]); if (ctl.delay) await new Promise((r) => setTimeout(r, ctl.delay)); if (m in ctl.rpc) { const v = ctl.rpc[m]; return typeof v === 'function' ? v(p) : v; } throw new Error('no fake rpc for ' + m); } });
   ctx.ethers.HDNodeWallet.prototype.sendTransaction = async function (tx) { ctl.sent = tx; return { hash: '0x' + 'ab'.repeat(32) }; };
   function call(type, extra, sender) {
     return new Promise((resolve) => handler({ type, ...extra }, sender || UI, resolve));
@@ -85,9 +85,18 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     assert.ok(!JSON.stringify(shared.session.d).includes('junk'), 'seed words leaked into session storage');
   });
   await t('importing a second wallet over the first is refused', async () => expectErr(await w.call('import_wallet', { seed: MNEMONIC, password: 'another pass' }), -32602));
+  await t('v1.0.10: new imports require a 12+ character password; status carries no hardcoded reference address', async () => {
+    const fresh = boot({ local: makeStore(), session: makeStore() });
+    expectErr(await fresh.call('import_wallet', { seed: MNEMONIC, password: 'elevenchars' }), -32602); // 11 chars: refused
+    const ok = await fresh.call('import_wallet', { seed: MNEMONIC, password: 'twelvechars!' }); // 12 chars: accepted
+    assert.ok(ok.ok && ok.address === HARDHAT0, ok.error);
+    assert.ok(!('matchesExpected' in ok), 'import result must not reference an expected address');
+    const st = await fresh.call('get_status');
+    assert.ok(!('expectedEvm' in st), 'status must not carry a hardcoded reference address');
+  });
   await t('wallet survives a service-worker restart (session key re-hydrates)', async () => {
     w = boot(shared);
-    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.9' && st.autodetect === true);
+    const st = await w.call('get_status'); assert.ok(st.unlocked && st.address === HARDHAT0 && st.version === '1.0.10' && st.autodetect === true);
   });
   await t('lock clears the session key; stored address stays visible when locked', async () => {
     await w.call('lock_wallet');
@@ -398,6 +407,29 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     expectErr(await w.dapp('eth_sendTransaction', [{ to: HARDHAT0, value: '0x1' }], DAPP), 4001);
     assert.ok(shown.includes('WARNING: gas estimate failed') && shown.includes('Gas limit: auto'), shown);
   });
+  await t('v1.0.10 simulation: eth_call success is shown in the approval; sent tx unchanged', async () => {
+    w.ctl.rpc.eth_estimateGas = '0x5208'; w.ctl.rpc.eth_call = '0x';
+    let shown; w.ctl.autoAnswer = (p) => { shown = p.detail; return 'approve'; };
+    const before = w.ctl.rpcCalls.length;
+    assert.ok((await w.dapp('eth_sendTransaction', [{ to: HARDHAT0, value: '0x1' }], DAPP)).ok);
+    assert.ok(shown.includes('Simulation (eth_call): would succeed'), shown);
+    const call = w.ctl.rpcCalls.slice(before).find(([m]) => m === 'eth_call');
+    assert.ok(call && call[1][0].from === HARDHAT0 && call[1][0].to === HARDHAT0 && call[1][0].value === '0x1', 'eth_call must simulate the exact tx: ' + JSON.stringify(call));
+    assert.strictEqual(String(w.ctl.sent.value), '1');
+  });
+  await t('v1.0.10 simulation: revert reason is decoded and warned; approval still possible', async () => {
+    const enc = '0x08c379a0' + E.AbiCoder.defaultAbiCoder().encode(['string'], ['insufficient balance']).slice(2);
+    w.ctl.rpc.eth_call = () => { const e = new Error('execution reverted'); e.data = enc; throw e; };
+    let shown; w.ctl.autoAnswer = (p) => { shown = p.detail; return 'approve'; };
+    assert.ok((await w.dapp('eth_sendTransaction', [{ to: HARDHAT0, value: '0x1' }], DAPP)).ok);
+    assert.ok(shown.includes('WARNING: simulation reverted') && shown.includes('insufficient balance'), shown);
+  });
+  await t('v1.0.10 simulation: RPC failure shows "simulation unavailable" and never blocks', async () => {
+    delete w.ctl.rpc.eth_call; // fake RPC throws for eth_call
+    let shown; w.ctl.autoAnswer = (p) => { shown = p.detail; return 'approve'; };
+    assert.ok((await w.dapp('eth_sendTransaction', [{ to: HARDHAT0, value: '0x1' }], DAPP)).ok);
+    assert.ok(shown.includes('Simulation unavailable') && shown.includes('NOT simulated'), shown);
+  });
   await t('get_networks is the single source of truth and matches the chain tables', async () => {
     const r = await w.call('get_networks'); assert.ok(r.ok);
     const ids = r.networks.map((n) => n.chainId).sort((a, b) => a - b);
@@ -412,7 +444,7 @@ const expectErr = (r, code) => { assert.strictEqual(r.ok, false, 'expected an er
     same(rt.slice().sort((a, b) => a - b), r.networks.filter((n) => !n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
     same(rm.slice().sort((a, b) => a - b), r.networks.filter((n) => n.isMainnet).map((n) => n.chainId).sort((a, b) => a - b));
   });
-  await t('compat mode: default takeover (v1.0.9, zync approved); set/get; invalid rejected; only the wallet UI may set it', async () => {
+  await t('compat mode: default takeover (zync approved); set/get; invalid rejected; only the wallet UI may set it', async () => {
     assert.strictEqual((await w.call('get_status')).compatMode, 'takeover');
     assert.ok((await w.call('set_compat', { mode: 'eip6963' })).ok);
     assert.strictEqual((await w.call('get_compat')).mode, 'eip6963');
