@@ -1,4 +1,4 @@
-// Popup UI for zync Wallet v1.0.9 — testnet-first, mainnet opt-in.
+// Popup UI for zync Wallet v1.0.10 — testnet-first, mainnet opt-in.
 // Built with 🤍 by multi-ai-agent · 🐉 dra69on · 👾 aoxy · 🦋 agnarez · ❤️‍🔥 0xindy · 🐇 0xfinu · 🔬 zync · 🦞 claude.ai research · 🦁 muse.ai / 🦁zync.muse🦞 © 2026
 // Never logs or stores a seed phrase / private key. All crypto work is in background.js.
 // Default network is Sepolia testnet. Mainnet chains are listed below, but
@@ -6,7 +6,6 @@
 // v0.3.4: the chain table lives only in background.js; the popup asks for it (get_networks).
 // v0.3.5: custom networks (added by a site through wallet_addEthereumChain + approval) are listed, always real-value, removable here.
 let NETWORKS = [];
-const EXPECTED_EVM = '0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1';
 
 function send(msg) {
   return new Promise((resolve) => chrome.runtime.sendMessage(msg, (r) => resolve(r || { ok: false, error: 'no response' })));
@@ -133,11 +132,8 @@ async function refresh() {
   el('lock-btn').hidden = !has || !unlocked;
   el('forget-btn').hidden = !has;
   const shownAddress = status.address || status.storedAddress;
-  if (has && unlocked && shownAddress && shownAddress.toLowerCase() !== EXPECTED_EVM.toLowerCase()) {
-    // v1.0.8-fixed: reworded — this note is a sanity check against the dwif reference address, not an import error.
-    // It is expected for any seed other than the dwif reference seed; it does not mean the import failed.
-    showMsg('Note: the active address differs from the reference dwif EVM address — this is expected for any seed other than the dwif reference seed, and does not mean the import failed' + ((status.accountIndex || status.hasPassphrase) ? ' (account #' + (status.accountIndex || 0) + (status.hasPassphrase ? ', passphrase wallet' : '') + ').' : '.'), true);
-  }
+  // v1.0.10 (venomeum review): the hardcoded reference-address mismatch note was
+  // removed — there is no 'expected' address; any imported seed is the user's.
   el('connected-address').textContent = 'Wallet EVM address: ' + (shownAddress || '—') + (has ? '  (account #' + (status.accountIndex || 0) + (status.hasPassphrase ? ', passphrase' : '') + ')' : '');
   const accSec = el('accounts-section'); accSec.hidden = !(has && unlocked);
   if (has && unlocked) {
@@ -195,6 +191,8 @@ async function refresh() {
   if (document.activeElement !== sel) sel.value = String(status.chainId || 11155111); // don't fight an open dropdown
   const cm = el('compat-select');
   if (cm && document.activeElement !== cm && status.compatMode) cm.value = status.compatMode;
+  const tw = el('takeover-warning'); // v1.0.10: identity-spoofing notice whenever takeover is active (global or per-site)
+  if (tw) tw.hidden = !(status.compatMode === 'takeover' || (status.compatSites && status.compatSites.length));
   const cs = el('compat-sites');
   if (cs) {
     cs.textContent = '';
@@ -258,7 +256,7 @@ el('import-btn').addEventListener('click', async () => {
   const password = el('password-input').value;
   const words = seed ? seed.split(/\s+/).length : 0;
   if (![12, 15, 18, 21, 24].includes(words)) { showMsg('Enter a 12, 15, 18, 21 or 24 word seed phrase.', true); return; }
-  if (!password || password.length < 8) { showMsg('Choose a password of at least 8 characters.', true); return; }
+  if (!password || password.length < 12) { showMsg('Choose a password of at least 12 characters.', true); return; }
   if (password !== el('password-confirm').value) { showMsg('The two passwords do not match.', true); return; }
   showMsg('Importing…');
   const passphrase = el('passphrase-input').value;

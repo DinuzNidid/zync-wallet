@@ -1,4 +1,4 @@
-// Background service worker — zync Wallet v1.0.9.
+// Background service worker — zync Wallet v1.0.10.
 // Testnet-first: the default network is Sepolia (11155111). Mainnet is an
 // explicit opt-in, and every mainnet switch / sign / send shows a prominent
 // "MAINNET — REAL VALUE" warning in the approval window and requires an
@@ -23,8 +23,10 @@ importScripts('./cosmos.js');
 importScripts('./substrate.js');
 importScripts('./ton.js'); // v1.0.9: TON wallet v4r2 (cell/BoC, no new dependencies)
 
-const VERSION = '1.0.9';
-const EXPECTED_EVM = '0xE3da2F9545d560873646E6C5CbD9f2cb9a5863D1';
+const VERSION = '1.0.10';
+// v1.0.10 (venomeum review): hardcoded EXPECTED_EVM reference address removed —
+// a wallet must not carry a third-party 'expected' address; it only trained
+// users to ignore mismatch warnings. Import/signing never depended on it.
 const KDF_ITER_NEW = 600000;
 const KDF_ITER_LEGACY = 210000;
 const IDLE_MS = 15 * 60 * 1000;
@@ -573,6 +575,43 @@ function describeTx(tx, net, chainId, from, origin, notes) {
     '\nGas limit: ' + (tx.gasLimit !== undefined ? tx.gasLimit.toString() : 'auto') + '\n' + fee +
     '\nNonce: ' + (tx.nonce !== undefined ? tx.nonce : 'auto') + '\n' + decodeCall(tx.data) +
     'Data: ' + (tx.data || '0x') + (notes && notes.length ? '\n' + notes.join('\n') : '');
+}
+
+
+// ---- v1.0.10: transaction simulation preview (venomeum review) -------------
+// Before the approval window, eth_call the exact transaction (from/to/value/
+// data) against the chain RPC and show the outcome in the approval detail:
+// success, a decoded revert reason, or "simulation unavailable". This is a
+// preview only — it never blocks the approval flow, never changes any shown
+// or signed field, and state can change between simulation and inclusion.
+function cleanReason(v) { return String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, ' ').slice(0, 200); }
+function decodeRevert(data) {
+  if (typeof data !== 'string' || !/^0x[0-9a-fA-F]*$/.test(data) || data.length < 10) return '';
+  const sel = data.slice(0, 10).toLowerCase();
+  try {
+    if (sel === '0x08c379a0') return 'revert reason: "' + cleanReason(ethers.AbiCoder.defaultAbiCoder().decode(['string'], '0x' + data.slice(10))[0]) + '"'; // Error(string)
+    if (sel === '0x4e487b71') return 'panic code 0x' + BigInt('0x' + (data.slice(10, 74) || '0')).toString(16); // Panic(uint256)
+  } catch (e) { return ''; }
+  return 'custom error ' + sel;
+}
+async function simulateTx(tx, wallet, chainId) {
+  const call = { from: wallet.address };
+  if (tx.to) call.to = tx.to;
+  if (tx.value !== undefined) call.value = '0x' + tx.value.toString(16);
+  if (tx.data) call.data = tx.data;
+  try {
+    const ret = await providerFor(chainId).send('eth_call', [call, 'latest']);
+    const shown = typeof ret === 'string' && ret !== '0x' ? ' — return data ' + ret.slice(0, 66) + (ret.length > 66 ? '…' : '') : '';
+    return 'Simulation (eth_call): would succeed' + shown + '. Preview only — chain state can change before this transaction is included.';
+  } catch (e) {
+    const data = e && (e.data || (e.info && e.info.error && e.info.error.data) || (e.error && e.error.data));
+    const msg = cleanReason((e && (e.shortMessage || e.message)) || e).slice(0, 160);
+    if ((typeof data === 'string' && /^0x[0-9a-fA-F]*$/.test(data)) || (e && e.code === 'CALL_EXCEPTION') || /execution reverted/i.test(msg)) {
+      const reason = decodeRevert(typeof data === 'string' ? data : '0x') || (msg.match(/execution reverted:?\s*(.+)$/i) ? 'revert reason: "' + cleanReason(msg.match(/execution reverted:?\s*(.+)$/i)[1]) + '"' : '');
+      return 'WARNING: simulation reverted' + (reason ? ' — ' + reason : ' (no revert reason given)') + '. Approving will likely waste gas on a failing transaction.';
+    }
+    return 'Simulation unavailable (RPC error: ' + msg + '). This transaction was NOT simulated — check every field above carefully.';
+  }
 }
 
 // ---- custom networks (v0.3.5) ---------------------------------------------
@@ -1161,8 +1200,8 @@ async function handleFamily(origin, method, params) {
       if (claimed && !sameAddress(String(claimed), acct.address)) throw E.unauthorized('Sui transaction sender does not match your account. Refusing to sign.');
       detailExtra = 'WARNING: blind signing — Sui transaction contents cannot be fully decoded by this wallet' + (claimed ? '; sender param verified = your account' : '; no sender supplied to verify') + '.\n';
     }
-    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
-      detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'WARNING: blind transaction signing. Sign a ' + fam + ' transaction on ' + cur.name + '.\n' + detailExtra + 'Transaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + hash + '\nFrom: ' + acct.address + '\nThis signs the transaction only — it is NOT broadcast or executed. Only approve if you recognise this transaction in the site UI.' });
+    const approved = await requestApproval({ kind: 'sign', mc: true, blind: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address,
+      detail: (cur.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'BLIND SIGN — WARNING: blind transaction signing. Sign a ' + fam + ' transaction on ' + cur.name + '.\n' + detailExtra + 'Transaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + hash + '\nFrom: ' + acct.address + '\nThis signs the transaction only — it is NOT broadcast or executed. Only approve if you recognise this transaction in the site UI.' });
     await logBridge(origin, method, approved ? 'approved' : 'rejected');
     if (!approved) throw E.rejected('User rejected the transaction signature.');
     await touch();
@@ -1272,7 +1311,7 @@ async function handleFamily(origin, method, params) {
     const bytes = psbtBytes(p);
     if (!bytes.length || bytes.length > 65536) throw E.invalid('Transaction bytes must be 1-65536 bytes.');
     const { acct, payload, index } = await mcAcct(fam, cur);
-    const approved = await requestApproval({ kind: 'send', mc: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This executes a real Sui transaction. ' : '') + 'WARNING: blind transaction signing — the wallet executes the exact bytes the site supplied.\nTransaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + ethers.sha256(bytes) + '\nFrom: ' + acct.address + '\nOnly approve if you recognise this transaction in the site UI.' });
+    const approved = await requestApproval({ kind: 'send', mc: true, blind: true, origin, method, chainId: curId, chainName: cur.name, isMainnet: cur.mainnet, address: acct.address, detail: (cur.mainnet ? 'MAINNET — REAL VALUE. This executes a real Sui transaction. ' : '') + 'BLIND SIGN — WARNING: blind transaction signing — the wallet executes the exact bytes the site supplied.\nTransaction bytes: ' + bytes.length + ' bytes, SHA-256: ' + ethers.sha256(bytes) + '\nFrom: ' + acct.address + '\nOnly approve if you recognise this transaction in the site UI.' });
     await logBridge(origin, method, approved ? 'approved' : 'rejected');
     if (!approved) throw E.rejected('User rejected the transaction.');
     await touch();
@@ -1522,8 +1561,8 @@ async function handleSubstrate(origin, method, params) {
     }
     const bytes = parts.reduce((acc, x) => { const o = new Uint8Array(acc.length + x.length); o.set(acc); o.set(x, acc.length); return o; }, new Uint8Array(0));
     if (bytes.length < 10 || bytes.length > 1048576) throw E.invalid('Extrinsic payload size out of range.');
-    const detail = (net.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'WARNING: blind extrinsic signing (call contents are not decoded). Sign a Substrate extrinsic on ' + net.name + ' as ' + acct.address + '.\nMethod/call: ' + String(payload.method || '').slice(0, 130) + '…\nEra: ' + String(payload.era || '') + ' · nonce ' + String(payload.nonce || '0') + ' · tip ' + String(payload.tip || '0') + '\nSpec/tx version: ' + String(payload.specVersion || '?') + '/' + String(payload.transactionVersion || '?') + '\nGenesis: ' + String(payload.genesisHash || '') + '\nBlock: ' + String(payload.blockHash || '') + ' (#' + String(payload.blockNumber || '?') + ')\nSigned extensions: ' + exts.join(', ') + '\nPayload: ' + bytes.length + ' bytes' + (bytes.length > 256 ? ' (blake2b-256 hashed before signing, per Substrate rule)' : '') + ', SHA-256 ' + ethers.sha256(bytes) + '\nOnly approve if you recognise this transaction in the site UI.';
-    const approved = await requestApproval({ kind: 'sign', mc: true, origin, method, chainId: 'substrate-' + networkId, chainName: net.name, isMainnet: net.mainnet, address: acct.address, detail });
+    const detail = (net.mainnet ? 'MAINNET — REAL VALUE. ' : '') + 'BLIND SIGN — WARNING: blind extrinsic signing (call contents are not decoded). Sign a Substrate extrinsic on ' + net.name + ' as ' + acct.address + '.\nMethod/call: ' + String(payload.method || '').slice(0, 130) + '…\nEra: ' + String(payload.era || '') + ' · nonce ' + String(payload.nonce || '0') + ' · tip ' + String(payload.tip || '0') + '\nSpec/tx version: ' + String(payload.specVersion || '?') + '/' + String(payload.transactionVersion || '?') + '\nGenesis: ' + String(payload.genesisHash || '') + '\nBlock: ' + String(payload.blockHash || '') + ' (#' + String(payload.blockNumber || '?') + ')\nSigned extensions: ' + exts.join(', ') + '\nPayload: ' + bytes.length + ' bytes' + (bytes.length > 256 ? ' (blake2b-256 hashed before signing, per Substrate rule)' : '') + ', SHA-256 ' + ethers.sha256(bytes) + '\nOnly approve if you recognise this transaction in the site UI.';
+    const approved = await requestApproval({ kind: 'sign', mc: true, blind: true, origin, method, chainId: 'substrate-' + networkId, chainName: net.name, isMainnet: net.mainnet, address: acct.address, detail });
     await logBridge(origin, method, approved ? 'approved' : 'rejected');
     if (!approved) throw E.rejected('User rejected the signature request.');
     await touch();
@@ -1649,7 +1688,8 @@ async function handleProviderRequest(origin, method, params) {
       const net = netFor(chainId);
       const filled = await fillTx(normalizeTx(params[0], chainId, w), w, chainId);
       const tx = filled.tx;
-      const approved = await requestApproval({ kind: 'send', origin, method, chainId, address: w.address, detail: describeTx(tx, net, chainId, w.address, origin, filled.notes), raw: JSON.stringify(tx, (k, v) => typeof v === 'bigint' ? v.toString() : v) });
+      const simNote = await simulateTx(tx, w, chainId); // v1.0.10: eth_call preview shown in the approval; never blocks, never alters the tx
+      const approved = await requestApproval({ kind: 'send', origin, method, chainId, address: w.address, detail: describeTx(tx, net, chainId, w.address, origin, [...filled.notes, simNote]), raw: JSON.stringify(tx, (k, v) => typeof v === 'bigint' ? v.toString() : v) });
       await logBridge(origin, method, approved ? 'approved' : 'rejected');
       if (!approved) throw E.rejected('User rejected the transaction.');
       stillActive(w);
@@ -1700,14 +1740,14 @@ async function handleInternal(msg, sender) {
       const w = await getWallet();
       const cid = netFor(dwif_chain_id) ? dwif_chain_id : 11155111;
       const net = netFor(cid);
-      return { hasWallet: !!dwif_encrypted_seed, unlocked: !!w, address: w ? w.address : null, storedAddress: dwif_address || null, chainId: cid, chainName: net.name, isMainnet: isMainnet(cid), isCustom: isCustom(cid), expectedEvm: EXPECTED_EVM, version: VERSION, compatMode: await getCompat(), compatSites: await getCompatSites(), nativeSites: await getNativeSites(), accountIndex: dwif_account_index || 0, hasPassphrase: !!dwif_has_passphrase, autodetect: await getAutodetect() };
+      return { hasWallet: !!dwif_encrypted_seed, unlocked: !!w, address: w ? w.address : null, storedAddress: dwif_address || null, chainId: cid, chainName: net.name, isMainnet: isMainnet(cid), isCustom: isCustom(cid), version: VERSION, compatMode: await getCompat(), compatSites: await getCompatSites(), nativeSites: await getNativeSites(), accountIndex: dwif_account_index || 0, hasPassphrase: !!dwif_has_passphrase, autodetect: await getAutodetect() };
     }
     case 'import_wallet': {
       const { dwif_encrypted_seed } = await LOCAL.get('dwif_encrypted_seed');
       if (dwif_encrypted_seed) throw E.invalid('A wallet is already stored. Forget it first before importing another.');
       const seed = normalizeSeed(msg.seed);
       if (!ethers.Mnemonic.isValidMnemonic(seed)) throw E.invalid('That is not a valid BIP-39 seed phrase (12, 15, 18, 21 or 24 words).');
-      if (typeof msg.password !== 'string' || msg.password.length < 8) throw E.invalid('Password must be at least 8 characters.');
+      if (typeof msg.password !== 'string' || msg.password.length < 12) throw E.invalid('Password must be at least 12 characters.'); // v1.0.10: raised 8 -> 12 for new imports (existing wallets unlock unchanged)
       const pass = msg.passphrase === undefined || msg.passphrase === null ? '' : msg.passphrase;
       if (typeof pass !== 'string' || pass.length > 256) throw E.invalid('Passphrase must be a string of at most 256 characters.');
       const payload = { seed, pass };
@@ -1715,7 +1755,7 @@ async function handleInternal(msg, sender) {
       const { blob, keyB64 } = await encryptSeed(packPayload(seed, pass), msg.password);
       await LOCAL.set({ dwif_encrypted_seed: blob, dwif_address: wallet.address, dwif_account_index: 0, dwif_has_passphrase: !!pass });
       await setUnlocked(wallet, keyB64);
-      return { address: wallet.address, matchesExpected: sameAddress(wallet.address, EXPECTED_EVM) };
+      return { address: wallet.address };
     }
     case 'unlock_wallet': {
       const { dwif_encrypted_seed } = await LOCAL.get('dwif_encrypted_seed');

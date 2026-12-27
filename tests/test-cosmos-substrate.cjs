@@ -149,6 +149,7 @@ const hex = (u) => Buffer.from(u).toString('hex');
     r = await dapp('substrate:signPayload', [{ payload: { address: addr, method: '0x0500' + '00'.repeat(40), era: '0x00', nonce: '0', tip: '0', specVersion: 100, transactionVersion: 1, genesisHash: '0x' + '11'.repeat(32), blockHash: '0x' + '22'.repeat(32), blockNumber: '1', signedExtensions: [] } }]);
     assert.ok(r.ok, r.error); assert.ok(r.result.signature.startsWith('0x01') && r.result.signature.length === 132);
     assert.ok(/blind extrinsic/.test(ctl.seen.detail));
+    assert.strictEqual(ctl.seen.blind, true, 'v1.0.10: Substrate signPayload approval must carry the BLIND SIGN banner flag');
   });
   await t('mc families: cosmos/injective/substrate connect+sign via generic bridge', async () => {
     let r = await dapp('mc:substrate:connect', [{}]); assert.ok(r.ok, r.error); assert.ok(r.result.address.startsWith('5'));

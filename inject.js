@@ -617,7 +617,7 @@
     return signer;
   }
   const keplrObj = {
-    isZyncWallet: true, isDwifWallet: true, version: '1.0.9', mode: 'extension',
+    isZyncWallet: true, isDwifWallet: true, version: '1.0.10', mode: 'extension',
     defaultOptions: { sign: { preferNoSetFee: false, preferNoSetMemo: false, disableBalanceCheck: false } },
     enable: async (chainIds) => { await keplrReq('enable', [chainIds]); },
     disable: async (chainIds) => { await keplrReq('disable', [chainIds]); },
@@ -685,7 +685,7 @@
   okxWallet.substrate = zSubstrate;
   let subAccounts = [];
   const injected = {
-    version: '1.0.9',
+    version: '1.0.10',
     enable: async (origin) => {
       const r = await subReq('enable', {});
       subAccounts = r.accounts || [];
